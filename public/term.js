@@ -1,0 +1,74 @@
+// The terminal pane: one xterm, attached to whichever PR's Claude session is selected.
+
+// Web links only: Claude also prints file:// links to local paths, which a page can't (and shouldn't) open.
+const openLink = (uri) => { if (/^https?:\/\//i.test(uri)) window.open(uri, '_blank', 'noopener'); };
+
+export function createTerminal(el, { token }) {
+  const term = new window.Terminal({
+    // Claude Code marks links with OSC 8 escapes. xterm's default handler asks with confirm() and then navigates a
+    // blank window, which the desktop app (rightly) refuses to open, so clicking did nothing there.
+    linkHandler: { activate: (_e, uri) => openLink(uri) },
+    fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace',
+    fontSize: 13,
+    lineHeight: 1.15,
+    cursorBlink: true,
+    scrollback: 20000,
+    macOptionIsMeta: true,
+    theme: { background: '#151514', foreground: '#ecece8', cursor: '#ecece8', selectionBackground: '#3d4a63' },
+  });
+  const fit = new window.FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.loadAddon(new window.WebLinksAddon.WebLinksAddon((_e, uri) => openLink(uri)));
+  term.open(el);
+
+  let ws = null;
+  let key = null;
+  let onExit = () => {};
+  const send = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+  term.onData((d) => send({ t: 'in', d }));
+  term.onResize(({ cols, rows }) => send({ t: 'resize', cols, rows }));
+  // Clicking into the terminal or returning to the window makes this the viewer whose size the session uses.
+  term.textarea?.addEventListener('focus', () => send({ t: 'focus' }));
+  window.addEventListener('focus', () => send({ t: 'focus' }));
+
+  const refit = () => { if (el.offsetWidth && el.offsetHeight) { try { fit.fit(); } catch { /* hidden */ } } };
+  new ResizeObserver(refit).observe(el);
+  refit();
+
+  function detach() {
+    if (ws) { ws.onclose = null; ws.close(); }
+    ws = null;
+    key = null;
+    term.reset();
+  }
+
+  function attach(k, { exit } = {}) {
+    if (k === key && ws && ws.readyState <= 1) return;
+    detach();
+    key = k;
+    onExit = exit || (() => {});
+    const sock = new WebSocket(`ws://${location.host}/ws/term?key=${encodeURIComponent(k)}&token=${encodeURIComponent(token)}`);
+    ws = sock;
+    sock.onopen = () => { refit(); send({ t: 'resize', cols: term.cols, rows: term.rows }); };
+    sock.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.t === 'replay') {
+        term.write(m.d);
+        if (m.exited) term.write(`\r\n\x1b[2m[session ended${m.code ? ` with code ${m.code}` : ''}]\x1b[0m\r\n`);
+      } else if (m.t === 'out') term.write(m.d);
+      else if (m.t === 'exit') { term.write(`\r\n\x1b[2m[session ended${m.code ? ` with code ${m.code}` : ''}]\x1b[0m\r\n`); onExit(); }
+    };
+    sock.onclose = () => { if (ws === sock) ws = null; };
+  }
+
+  return {
+    attach,
+    detach,
+    get key() { return key; },
+    focus: () => term.focus(),
+    blur: () => term.blur(),
+    size: () => ({ cols: term.cols, rows: term.rows }),
+    refit,
+    hasFocus: () => el.contains(document.activeElement),
+  };
+}

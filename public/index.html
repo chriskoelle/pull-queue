@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pull Queue</title>
+<link rel="stylesheet" href="/vendor/xterm/css/xterm.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="app">
+  <aside id="queue" aria-label="Queue">
+    <header class="qhead"><h1>Pull Queue</h1><p class="sub" id="sub">Loading…</p></header>
+    <div id="notes"></div>
+    <div id="list"></div>
+    <footer class="foot"><span id="when"></span><button id="keysBtn" type="button" aria-expanded="false" aria-controls="keys">? Shortcuts</button>
+      <dl class="keys" id="keys" hidden>
+        <dt>⌘↑ ⌘↓</dt><dd>previous / next PR (↑ ↓ outside the terminal)</dd>
+        <dt>⌘J</dt><dd>jump to the terminal and back</dd>
+        <dt>⌘↩</dt><dd>review with Claude, or go to its session</dd>
+        <dt>⌘⇧A</dt><dd>approve (runs after 5s)</dd><dt>⌘⇧D</dt><dd>drop me (runs after 5s)</dd><dt>⌘Z</dt><dd>undo before it runs</dd>
+        <dt>⌘⇧M</dt><dd>move to / from Already covered</dd>
+        <dt>⌘⇧G</dt><dd>open on GitHub</dd><dt>⌘⇧R</dt><dd>refresh from GitHub</dd><dt>?</dt><dd>this list</dd>
+      </dl></footer>
+  </aside>
+  <div class="gutter" id="qgutter" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
+  <section id="claude" aria-label="Claude">
+    <div class="ctop" id="ctop"><div class="placeholder">Pick a PR on the left.</div></div>
+    <div class="hgutter" id="hgutter" role="separator" aria-orientation="horizontal" aria-label="Resize review and terminal"></div>
+    <div class="term" id="term">
+      <div class="tbar" id="tbar"></div>
+      <div class="tbody"><div id="xterm"></div><div class="tempty" id="tempty"></div></div>
+    </div>
+  </section>
+  <div class="gutter" id="gutter" role="separator" aria-orientation="vertical" aria-label="Resize columns"></div>
+  <main id="pr" aria-label="Pull request"><div class="placeholder">The PR's description and diff show here.</div></main>
+</div>
+<script src="/vendor/xterm/lib/xterm.js"></script>
+<script src="/vendor/addon-fit/lib/addon-fit.js"></script>
+<script src="/vendor/addon-web-links/lib/addon-web-links.js"></script>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
