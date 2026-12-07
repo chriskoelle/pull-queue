@@ -1,0 +1,38 @@
+{
+  "name": "pull-queue",
+  "productName": "Pull Queue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Mac app for the pull requests waiting on your review, with a Claude Code session and the diff beside each",
+  "license": "MIT",
+  "author": "Chris Koelle",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chriskoelle/pull-queue.git"
+  },
+  "homepage": "https://github.com/chriskoelle/pull-queue",
+  "type": "module",
+  "main": "electron/main.mjs",
+  "scripts": {
+    "app": "electron .",
+    "package": "node scripts/package.mjs",
+    "install-skill": "node scripts/install-skill.mjs",
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "postinstall": "chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper || true"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-pty": "^1.1.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.6.1"
+  }
+}
