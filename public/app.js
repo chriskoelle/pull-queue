@@ -401,8 +401,8 @@ function renderInfo(c) {
   if (!d) loadDesc(c);
   const info = d?.info;
   const meta = info
-    ? `${esc(info.author)} wants to merge <code>${esc(info.head)}</code> into <code>${esc(info.base)}</code> · opened ${esc(fmtTime(info.created_at))}${info.draft ? ' · <span class="mute">draft</span>' : ''}`
-    : esc(c.author);
+    ? `<a class="repo" href="https://github.com/${esc(slugOf(c))}" target="_blank" rel="noopener" title="Open the repo on GitHub">${esc(slugOf(c))}</a> · ${esc(info.author)} wants to merge <code>${esc(info.head)}</code> into <code>${esc(info.base)}</code> · opened ${esc(fmtTime(info.created_at))}${info.draft ? ' · <span class="mute">draft</span>' : ''}`
+    : `<a class="repo" href="https://github.com/${esc(slugOf(c))}" target="_blank" rel="noopener">${esc(slugOf(c))}</a> · ${esc(c.author)}`;
   // body_html is GitHub's own rendering, already sanitized by GitHub; the page's CSP blocks any script regardless.
   const open = descOpen.has(c.key);
   const body = d?.error ? `<p class="bad">Couldn\u2019t load the description: ${esc(d.error)}</p>`
