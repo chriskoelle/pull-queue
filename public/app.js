@@ -410,7 +410,7 @@ function renderInfo(c) {
     : '<p class="mute">Loading description…</p>';
   const theme = localStorage.getItem('prq-theme') || 'system';
   // The title lives above, with the actions; this column starts with where the branch goes.
-  const html = `<div class="titlerow"><p class="meta">${meta}</p><button class="theme" type="button" data-theme-toggle title="Light or dark for the PR column (click to change)">${THEME_LABEL[theme]}</button></div>${body}`;
+  const html = `<div class="titlerow"><p class="meta">${meta}</p>${themeSwitch(theme)}</div>${body}`;
   const el = $('prInfo');
   const sig = `${id}|${d ? (info ? 'ok' : d.error || 'loading') : 'none'}|${open}|${theme}`;
   if (el.dataset.sig !== sig) {
@@ -719,7 +719,7 @@ document.addEventListener('click', (e) => {
     else if ('termStop' in d) api('DELETE', `/api/terminal?key=${encodeURIComponent(selected)}`).then(() => { terms.delete(selected); render(); });
     else if ('openDesktop' in d) { const c = cardOf(selected); api('POST', '/api/open-desktop', { sessionId: sessionOf(c) }).catch((err) => { termNote.set(selected, err.message); renderTerm(); }); }
     else if ('descToggle' in d) { descOpen.has(selected) ? descOpen.delete(selected) : descOpen.add(selected); renderInfo(cardOf(selected)); }
-    else if ('themeToggle' in d) cycleTheme();
+    else if (d.themeSet) setTheme(d.themeSet);
     else if ('retryDiff' in d) { const c = cardOf(selected); diffs.delete(`${c.key}@${c.head_sha}`); shownDiff = ''; renderDiffFor(c); }
     else if (b.id === 'keysBtn') toggleKeys();
     else if (b.id === 'refreshBtn') refreshNow();
@@ -819,15 +819,20 @@ dragGutter('hgutter', 'top-h', (ev) => {
 });
 
 // Theme of the PR column (description and diff): follow the system, or force light or dark.
-const THEMES = ['system', 'light', 'dark'];
-const THEME_LABEL = { system: '◐ Auto', light: '☀ Light', dark: '☾ Dark' };
+const THEMES = {
+  system: ['Match the system', '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>'],
+  light: ['Light', '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06"/>'],
+  dark: ['Dark', '<path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.5 5.5 0 1 0 6.8 6.8z"/>'],
+};
+const themeSwitch = (current) => `<div class="theme" role="radiogroup" aria-label="PR column theme">${Object.entries(THEMES).map(([t, [label, icon]]) =>
+  `<button type="button" role="radio" aria-checked="${t === current}" aria-label="${label}" title="${label}" data-theme-set="${t}"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></button>`).join('')}</div>`;
 function applyTheme(t) {
   if (t === 'system') delete $('pr').dataset.theme; else $('pr').dataset.theme = t;
   const c = cardOf(selected);
   if (c && shownPr === c.key) renderInfo(c);
 }
-function cycleTheme() {
-  const t = THEMES[(THEMES.indexOf(localStorage.getItem('prq-theme') || 'system') + 1) % THEMES.length];
+function setTheme(t) {
+  if (!THEMES[t]) return;
   localStorage.setItem('prq-theme', t);
   applyTheme(t);
 }

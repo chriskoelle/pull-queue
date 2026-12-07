@@ -12,7 +12,13 @@
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.25 2.5 7.75 6l-3.5 3.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 /* The theme toggle applies to the PR column only; the rest follows the system. Colours resolve per element. */
 #pr[data-theme=light]{color-scheme:light}#pr[data-theme=dark]{color-scheme:dark}
-#pr{background:var(--bg);color:var(--ink)}
+/* The PR column stands in for GitHub, so its light palette is GitHub's crisp white rather than the queue's warm
+   off-white. Dark values are the same as everywhere else. */
+#pr{--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#1f2328,#ecece8);--mute:light-dark(#59636e,#9d9d96);
+  --plane:light-dark(#f6f8fa,#232321);--plane2:light-dark(#eff2f5,#2c2c2a);--line:light-dark(#d1d9e0,#323230);--line2:light-dark(#b7bfc8,#4a4a46);
+  --add-bg:light-dark(#dafbe1,#14301d);--add-gut:light-dark(#aceebb,#1b4027);--del-bg:light-dark(#ffebe9,#3a1a17);--del-gut:light-dark(#ffcecb,#4d211d);
+  --hunk:light-dark(#ddf4ff,#1f2533);--note:light-dark(#fff8c5,#2f2a12);
+  background:var(--bg);color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,sans-serif;overflow:hidden}
@@ -28,8 +34,11 @@ button{font:inherit}
 .prinfo .titlerow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
 .prinfo .titlerow .meta{margin:3px 0 0}
 .prinfo .titlerow .theme{flex-shrink:0}
-.theme{font-size:12px;color:var(--mute);background:var(--plane);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer;white-space:nowrap}
-.theme:hover{color:var(--ink)}
+.theme{display:inline-flex;gap:2px;padding:2px;background:var(--plane);border:1px solid var(--line);border-radius:999px}
+.theme button{display:grid;place-items:center;width:24px;height:20px;padding:0;border:0;border-radius:999px;background:none;color:var(--mute);cursor:pointer}
+.theme button:hover{color:var(--ink)}
+.theme button[aria-checked=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line2)}
+.theme svg{width:14px;height:14px}
 h1{font-size:18px;margin:0;font-weight:700}
 .sub{color:var(--mute);font-size:12.5px;margin:2px 0 0}
 .note{margin:10px 14px 0;padding:8px 10px;background:var(--plane);border-radius:6px;font-size:12.5px}
