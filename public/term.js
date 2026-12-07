@@ -26,6 +26,14 @@ export function createTerminal(el, { token }) {
   let onExit = () => {};
   const send = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
   term.onData((d) => send({ t: 'in', d }));
+  // ⌘ line editing as in Terminal and iTerm, sent as the readline keys Claude Code understands.
+  const CMD_KEYS = { Backspace: '\x15', ArrowLeft: '\x01', ArrowRight: '\x05' }; // ⌃U, ⌃A, ⌃E
+  term.attachCustomKeyEventHandler((e) => {
+    const seq = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && CMD_KEYS[e.key];
+    if (!seq) return true;
+    if (e.type === 'keydown') { e.preventDefault(); send({ t: 'in', d: seq }); }
+    return false;
+  });
   term.onResize(({ cols, rows }) => send({ t: 'resize', cols, rows }));
   // Clicking into the terminal or returning to the window makes this the viewer whose size the session uses.
   term.textarea?.addEventListener('focus', () => send({ t: 'focus' }));

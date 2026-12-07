@@ -89,7 +89,8 @@ Data is plain JSON in `~/.pr-queue/`. The server watches the folder and updates 
 - **Claude app ↗** opens the session in the Claude desktop app.
 
 **Shortcuts.** Shortcuts that act use ⌘, which the terminal never needs, so they work wherever focus is. Press `?` for
-the full list. ⌘⇧A approves, and ⌘J moves between the queue and the terminal.
+the full list. ⌘⇧A approves, and ⌘J moves between the queue and the terminal. In the terminal, ⌘⌫ deletes to the start of the line and ⌘← / ⌘→ jump to its start and end, as in
+Terminal.
 
 ## Configuration
 
