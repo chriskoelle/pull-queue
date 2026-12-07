@@ -81,7 +81,7 @@ function renderFile(f, fi, notes, opened) {
 }
 
 /** Render the diff; items are review items with optional file/line. `opened` holds paths you expanded. */
-export function renderDiff(files, items, opened) {
+export function renderDiff(files, items, opened, listOpen = false) {
   if (!files.length) return '<p class="mute">No changes in the diff.</p>';
   const byFile = new Map();
   for (const it of items) {
@@ -95,8 +95,8 @@ export function renderDiff(files, items, opened) {
   }
   const list = files.map((f, i) => `<li><a href="#${fileId(i)}" data-jump="${fileId(i)}">${esc(f.path)}</a> <span class="ok">+${f.adds}</span> <span class="bad">−${f.dels}</span></li>`).join('');
   const adds = files.reduce((n, f) => n + f.adds, 0), dels = files.reduce((n, f) => n + f.dels, 0);
-  return `<div class="dhead"><h3>${files.length} file${files.length === 1 ? '' : 's'}</h3><span><span class="ok">+${adds}</span> <span class="bad">−${dels}</span></span></div>
-    <ul class="dfiles">${list}</ul>
+  return `<details class="dlist" data-keep="files"${listOpen ? ' open' : ''}><summary class="dhead"><h3>${files.length} file${files.length === 1 ? '' : 's'}</h3><span><span class="ok">+${adds}</span> <span class="bad">−${dels}</span></span></summary>
+    <ul class="dfiles">${list}</ul></details>
     ${files.map((f, i) => renderFile(f, i, byFile.get(i) || new Map(), opened)).join('')}`;
 }
 

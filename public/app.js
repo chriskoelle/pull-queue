@@ -447,7 +447,7 @@ function renderDiffFor(c) {
   if (!d) { loadDiff(c); el.innerHTML = '<p class="mute">Loading diff…</p>'; return; }
   if (d.loading) { el.innerHTML = '<p class="mute">Loading diff…</p>'; return; }
   if (d.error) { el.innerHTML = `<p class="bad">Couldn’t load the diff: ${esc(d.error)} <button class="linkbtn" type="button" data-retry-diff>Retry</button></p>`; return; }
-  el.innerHTML = renderDiff(d.files, items, openedFiles);
+  el.innerHTML = renderDiff(d.files, items, openedFiles, keptOpen.has('files'));
 }
 
 async function loadDiff(c) {
