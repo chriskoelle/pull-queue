@@ -40,20 +40,41 @@ const STATUS_FIELDS = `
         ... on StatusContext { context state }
       } } } } } }`;
 
-const QUERY = `query($q: String!) {
-  viewer { login }
-  search(query: $q, type: ISSUE, first: 100) {
-    nodes { ... on PullRequest {
-      number title url isDraft mergeable baseRefName headRefName headRefOid
+const PR_FIELDS = `
+      number title url state isDraft mergeable baseRefName headRefName headRefOid
       additions deletions changedFiles createdAt updatedAt
       repository { name owner { login } defaultBranchRef { name }${config.approved_label ? ` approvedLabel: label(name: ${JSON.stringify(config.approved_label)}) { name }` : ''} }
       author { login ... on User { name } }
       labels(first: 30) { nodes { name } }
       files(first: 100) { nodes { path additions deletions } }
-      ${STATUS_FIELDS}
-    } }
+      ${STATUS_FIELDS}`;
+
+const QUERY = `query($q: String!) {
+  viewer { login }
+  search(query: $q, type: ISSUE, first: 100) {
+    nodes { ... on PullRequest { ${PR_FIELDS} } }
   }
 }`;
+
+// PRs you added to the queue yourself (state.added), fetched by name in one aliased query.
+async function fetchAdded(added) {
+  const list = Object.entries(added);
+  if (!list.length) return [];
+  const parts = list.map(([, a], i) => {
+    const [owner, name] = a.slug.split('/');
+    return `a${i}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { pullRequest(number: ${Number(a.number)}) { ${PR_FIELDS} } }`;
+  });
+  const out = JSON.parse(await gh(['api', 'graphql', '-f', `query=query { ${parts.join('\n')} }`], { timeout: 60_000 }));
+  // One that was deleted or became unreadable comes back null; it drops out like a closed one.
+  return list.map(([key], i) => ({ key, pr: out.data?.[`a${i}`]?.pullRequest || null }));
+}
+
+// An added PR leaves the queue once it closes, or once you approve or request changes after adding it.
+function addedDone(pr, me, at) {
+  if (!pr || pr.state !== 'OPEN') return true;
+  const mine = facts(pr, me).mine;
+  return !!mine && ['APPROVED', 'CHANGES_REQUESTED'].includes(mine.state) && mine.submittedAt > at;
+}
 
 // Keys name the repo without its owner: short in file names and the UI, and PRs from two owners only collide when
 // both the repo name and the number match.
@@ -248,6 +269,7 @@ function doneReason(pr, me, acted) {
   if (mine?.state === 'APPROVED') return 'approved';
   if (mine?.state === 'CHANGES_REQUESTED') return 'changes requested';
   if (acted?.action === 'remove-me') return 'dropped';
+  if (acted?.action === 'remove') return 'removed';
   return 'no longer requested';
 }
 
@@ -309,6 +331,20 @@ async function run() {
     const previous = await store.readSnapshot();
     const prevCards = new Map((previous?.prs || []).map((c) => [c.key, c]));
     const { me, prs } = await fetchPrs();
+    const { added = {} } = await store.readState();
+    const searched = new Set(prs.map(keyOf));
+    const finished = [];
+    for (const { key, pr } of await fetchAdded(added)) {
+      if (addedDone(pr, me, added[key].at)) finished.push(key);
+      else if (!searched.has(key)) prs.push(pr);
+    }
+    if (finished.length) {
+      await store.updateState((s) => {
+        const next = { ...s.added };
+        for (const key of finished) if (next[key]?.at === added[key].at) delete next[key];
+        return { ...s, added: next };
+      });
+    }
 
     const cards = [];
     for (const pr of prs) {
@@ -316,6 +352,14 @@ async function run() {
       const prev = prevCards.get(key);
       const summary = await summarize.cached(key, pr.headRefOid);
       const card = buildCard(pr, me, await stackedOn(pr), prev, summary);
+      if (added[key] && !finished.includes(key)) {
+        card.added = true;
+        // Not a review request, so an earlier review of yours doesn't make it "re-requested".
+        if (!searched.has(key)) {
+          card.tags = ['added by you', ...card.tags.filter((t) => !t.startsWith('re-requested'))];
+          card.signals.rerequested = false;
+        }
+      }
       const note = changeNote(card, prev, (pr.commits?.nodes || []).map((n) => n.commit.oid));
       card.first_seen_at = prev?.first_seen_at || now;
       if (note) Object.assign(card, { changed_at: now, change_note: note });

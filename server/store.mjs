@@ -55,7 +55,7 @@ export async function readReviews() {
 export const readReview = (key) => readJson(reviewPath(key), null);
 export const writeReview = (key, doc) => writeJson(reviewPath(key), { ...doc, key });
 
-const EMPTY_STATE = { overrides: {}, acted: {}, sessions: {}, last_seen_at: null };
+const EMPTY_STATE = { overrides: {}, acted: {}, sessions: {}, added: {}, last_seen_at: null };
 export const readState = async () => ({ ...EMPTY_STATE, ...(await readJson(STATE, {})) });
 
 // State writes are serialized so two quick clicks can't interleave a read-modify-write.

@@ -10,7 +10,11 @@
 <body>
 <div id="app">
   <aside id="queue" aria-label="Queue">
-    <header class="qhead"><h1>Pull Queue</h1><p class="sub" id="sub">Loading…</p></header>
+    <header class="qhead">
+      <div class="qtitle"><h1>Pull Queue</h1><button class="linkbtn" id="addBtn" type="button" aria-expanded="false" aria-controls="addForm" title="Add a PR you aren't a reviewer on">+ Add PR</button></div>
+      <p class="sub" id="sub">Loading…</p>
+      <form class="addpr" id="addForm" hidden><input id="addInput" type="text" placeholder="PR link or owner/repo#123" autocomplete="off" spellcheck="false" aria-label="Pull request to add"><p class="bad" id="addErr" hidden></p></form>
+    </header>
     <div id="notes"></div>
     <div id="list"></div>
     <footer class="foot"><span id="when"></span><button id="keysBtn" type="button" aria-expanded="false" aria-controls="keys">? Shortcuts</button>
@@ -20,6 +24,7 @@
         <dt>⌘↩</dt><dd>review with Claude, or go to its session</dd>
         <dt>⌘⇧A</dt><dd>approve (runs after 5s)</dd><dt>⌘⇧D</dt><dd>drop me (runs after 5s)</dd><dt>⌘Z</dt><dd>undo before it runs</dd>
         <dt>⌘⇧M</dt><dd>move to / from Already covered</dd>
+        <dt>⌘V</dt><dd>outside the terminal, a pasted PR link adds that PR</dd>
         <dt>⌘⇧G</dt><dd>open on GitHub</dd><dt>⌘⇧R</dt><dd>refresh from GitHub</dd><dt>?</dt><dd>this list</dd>
       </dl></footer>
   </aside>

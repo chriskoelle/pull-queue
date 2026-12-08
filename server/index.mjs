@@ -85,6 +85,42 @@ async function fullState() {
   return { snapshot, done, reviews, state, terminals: terminals.list(), refresh: { ...refresh.getStatus(), summarizing: summarize.pending().length } };
 }
 
+// A PR to add to the queue yourself: a GitHub link, owner/repo#123, or repo#123 when the queue (or config.orgs)
+// says whose repo that is.
+async function parseRef(ref) {
+  const text = String(ref || '').trim();
+  let m = text.match(/^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/) || text.match(/^([\w.-]+\/[\w.-]+)#(\d+)$/);
+  if (m) return github.validatePr(m[1], m[2]);
+  m = text.match(/^([\w.-]+)#(\d+)$/);
+  if (!m) throw Object.assign(new Error('Paste a pull request link, or owner/repo#123.'), { status: 400 });
+  const [snapshot, done] = await Promise.all([store.readSnapshot(), store.readDone()]);
+  const owners = new Set([...(snapshot?.prs || []), ...done].filter((c) => c.repo === m[1] && c.slug).map((c) => c.slug.split('/')[0]));
+  if (!owners.size && config.orgs.length === 1) owners.add(config.orgs[0]);
+  if (owners.size !== 1) throw Object.assign(new Error(`Which owner's ${m[1]}? Use owner/repo#123.`), { status: 400 });
+  return github.validatePr(`${[...owners][0]}/${m[1]}`, m[2]);
+}
+
+async function addPr(ref) {
+  const { slug, number } = await parseRef(ref);
+  const key = `${slug.split('/')[1]}#${number}`;
+  const snapshot = await store.readSnapshot();
+  if ((snapshot?.prs || []).some((c) => c.key === key)) return { key, already: true };
+  const head = await github.prHead(slug, number);
+  if (head.state !== 'OPEN') throw Object.assign(new Error(`${slug}#${number} is ${head.state.toLowerCase()}.`), { status: 400 });
+  const now = new Date().toISOString();
+  await store.updateState((s) => {
+    const acted = { ...s.acted };
+    delete acted[key];
+    return { ...s, acted, added: { ...s.added, [key]: { slug, number: Number(number), at: now } } };
+  });
+  // A refresh already under way read the state before this; run another if it missed the PR.
+  const inQueue = async () => ((await store.readSnapshot())?.prs || []).some((c) => c.key === key);
+  await refresh.refresh().catch(() => {});
+  if (!(await inQueue())) await refresh.refresh().catch(() => {});
+  broadcast();
+  return { key };
+}
+
 const api = {
   'GET /api/state': () => fullState(),
 
@@ -96,7 +132,7 @@ const api = {
   },
 
   async 'POST /api/state'(req) {
-    const { op, key, on } = await body(req);
+    const { op, key, on, ref } = await body(req);
     if (op === 'seen') {
       // The baseline for "new since your last visit" is the previous visit's time, returned before it moves.
       let previous = null;
@@ -109,6 +145,17 @@ const api = {
         if (on) overrides[key] = true; else delete overrides[key];
         return { ...s, overrides };
       });
+      return { ok: true };
+    }
+    if (op === 'add') return addPr(ref);
+    if (op === 'remove' && typeof key === 'string') {
+      const now = new Date().toISOString();
+      await store.updateState((s) => {
+        const added = { ...s.added };
+        delete added[key];
+        return { ...s, added, acted: { ...s.acted, [key]: { action: 'remove', at: now } } };
+      });
+      refreshNow();
       return { ok: true };
     }
     throw Object.assign(new Error('unknown op'), { status: 400 });

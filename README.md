@@ -13,6 +13,8 @@ Claude reviews the PR, saves the review back to the queue, and stays open for yo
 - **Review with Claude** starts `claude` for that PR in your local checkout, with a review prompt and read-only tools
   pre-approved. The review lands in the PR column: verdict, concerns and nits, and items about specific lines appear
   under those lines in the diff.
+- **Add any PR:** paste a PR link (or use **+ Add PR**) to queue one you aren't a reviewer on. It stays until you
+  approve or request changes, it closes, or you remove it.
 - **Act from the app:** approve, or drop yourself as a reviewer. Each action waits 5 seconds so you can undo it.
 - **Completed** keeps the PRs you dealt with for a week, showing whether they merged, are ready to merge, or are stuck
   on CI or conflicts.

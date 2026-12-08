@@ -41,6 +41,10 @@ button{font:inherit}
 .theme svg{width:14px;height:14px}
 h1{font-size:18px;margin:0;font-weight:700}
 .sub{color:var(--mute);font-size:12.5px;margin:2px 0 0}
+.addpr{margin:10px 0 0}
+.addpr input{width:100%;font:12.5px var(--mono);color:var(--ink);background:var(--plane);border:1px solid var(--line2);border-radius:6px;padding:6px 8px}
+.addpr input:focus{outline:2px solid #5b8def;outline-offset:-1px}
+.addpr .bad{font-size:12px;margin:6px 0 0}
 .note{margin:10px 14px 0;padding:8px 10px;background:var(--plane);border-radius:6px;font-size:12.5px}
 .note.bad{color:var(--bad)}
 /* Completed collapses as a whole-width bar with an explicit Show / Hide, not a bare disclosure triangle. */

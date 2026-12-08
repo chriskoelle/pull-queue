@@ -13,8 +13,8 @@ const GROUPS = [
   ['big', 'Big', 'Needs dedicated time'],
   ['blocked', 'Blocked', 'Draft, failing CI or changes requested'],
 ];
-const ACT_LABEL = { approve: 'Approve', 'remove-me': 'Drop me' };
-const DONE_LABEL = { approve: 'Approved', 'remove-me': 'Dropped', changes: 'Changes requested' };
+const ACT_LABEL = { approve: 'Approve', 'remove-me': 'Drop me', remove: 'Remove' };
+const DONE_LABEL = { approve: 'Approved', 'remove-me': 'Dropped', remove: 'Removed', changes: 'Changes requested' };
 const $ = (id) => document.getElementById(id);
 
 // Token: arrives once in the URL the server prints, then lives in localStorage.
@@ -117,6 +117,8 @@ function cardActions(c) {
   if (!reviewCurrent(c)) acts.push('review');
   if (c.bucket === 'drop' && bucket !== 'drop' && reviewSaysWait(c)) acts.push('remove-me'); // offered, not suggested
   if (c.bucket === 'drop' && !reviewSaysWait(c)) acts.push('override');
+  // You added it yourself, so there's no review request to drop: it comes off your list instead.
+  if (c.added) return [...new Set([...acts.map((a) => (a === 'remove-me' ? 'remove' : a)), 'remove'])];
   return [...new Set(acts)];
 }
 
@@ -146,7 +148,7 @@ const ICONS = {
 };
 
 // ---- Completed
-const REASON_LABEL = { merged: 'Merged', closed: 'Closed', approved: 'You approved', 'changes requested': 'You requested changes', dropped: 'You dropped it', 'no longer requested': 'No longer requested' };
+const REASON_LABEL = { merged: 'Merged', closed: 'Closed', approved: 'You approved', 'changes requested': 'You requested changes', dropped: 'You dropped it', removed: 'You removed it', 'no longer requested': 'No longer requested' };
 
 const fmtAgo = (iso) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60_000));
@@ -314,7 +316,7 @@ function renderReview(c) {
   </div>`;
 }
 
-const KEY_HINT = { approve: '⌘⇧A', 'remove-me': '⌘⇧D', review: '⌘↩', override: '⌘⇧M' };
+const KEY_HINT = { approve: '⌘⇧A', 'remove-me': '⌘⇧D', remove: '⌘⇧D', review: '⌘↩', override: '⌘⇧M' };
 
 function actionButton(c, a, primary, quiet = false) {
   const kbd = `<kbd>${KEY_HINT[a]}</kbd>`;
@@ -559,7 +561,7 @@ function scheduleAutoOpen(key) {
 }
 
 // ---- Actions
-const DOING_LABEL = { approve: 'Approving', 'remove-me': 'Dropping you' };
+const DOING_LABEL = { approve: 'Approving', 'remove-me': 'Dropping you', remove: 'Removing' };
 const countdown = (key) => `<span data-count="${esc(key)}">${Math.max(1, Math.ceil((pending.get(key).until - Date.now()) / 1000))}</span>`;
 
 const actionTexts = (c, act) => (act === 'approve'
@@ -569,7 +571,9 @@ const actionTexts = (c, act) => (act === 'approve'
 // Click an action to start its countdown; click it again (or ⌘Z) to undo, or another action to switch.
 function act(key, a) {
   const c = cardOf(key);
+  if (c?.added && a === 'remove-me') a = 'remove';
   if (!c || running.has(key) || actedFor(c) || !cardActions(c).includes(a)) return;
+  if (a === 'remove') { removeAdded(key); return; }
   const was = pending.get(key);
   if (was) { clearTimeout(was.timer); pending.delete(key); }
   if (was?.act !== a) {
@@ -617,6 +621,57 @@ function tick() {
     }
   }, 250);
 }
+
+// Removing a PR you added touches only the queue, and adding it again undoes it, so it runs at once.
+async function removeAdded(key) {
+  running.set(key, 'remove');
+  render();
+  try {
+    await api('POST', '/api/state', { op: 'remove', key });
+    appState.acted[key] = { action: 'remove', at: new Date().toISOString() };
+  } catch (e) {
+    results.set(key, [{ status: 'failed', detail: e.message }]);
+  } finally {
+    running.delete(key);
+    render();
+  }
+}
+
+// ---- Adding a PR you aren't a reviewer on: the + Add PR box, or paste a PR link anywhere outside a text field.
+const PR_LINK = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+/;
+function toggleAdd(force) {
+  const open = force ?? $('addForm').hidden;
+  $('addForm').hidden = !open;
+  $('addBtn').setAttribute('aria-expanded', String(open));
+  $('addErr').hidden = true;
+  if (open) $('addInput').focus(); else $('addInput').value = '';
+}
+async function addPr(ref) {
+  $('addErr').hidden = true;
+  $('addInput').disabled = true;
+  $('sub').textContent = 'Adding…';
+  try {
+    const { key } = await api('POST', '/api/state', { op: 'add', ref });
+    toggleAdd(false);
+    await load();
+    if (cardOf(key)) select(key);
+  } catch (e) {
+    toggleAdd(true);
+    $('addInput').value = ref;
+    $('addErr').textContent = e.message;
+    $('addErr').hidden = false;
+    render();
+  } finally {
+    $('addInput').disabled = false;
+  }
+}
+$('addForm').addEventListener('submit', (e) => { e.preventDefault(); if ($('addInput').value.trim()) addPr($('addInput').value.trim()); });
+$('addInput').addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleAdd(false); });
+document.addEventListener('paste', (e) => {
+  if (term.hasFocus() || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  const text = e.clipboardData?.getData('text')?.trim() || '';
+  if (PR_LINK.test(text)) { e.preventDefault(); addPr(text); }
+});
 
 async function toggleOverride(key) {
   const c = cardOf(key);
@@ -722,6 +777,7 @@ document.addEventListener('click', (e) => {
     else if (d.themeSet) setTheme(d.themeSet);
     else if ('retryDiff' in d) { const c = cardOf(selected); diffs.delete(`${c.key}@${c.head_sha}`); shownDiff = ''; renderDiffFor(c); }
     else if (b.id === 'keysBtn') toggleKeys();
+    else if (b.id === 'addBtn') toggleAdd();
     else if (b.id === 'refreshBtn') refreshNow();
     return;
   }
