@@ -47,6 +47,7 @@ const pending = new Map(); // key -> {act, texts, until, timer}
 const running = new Map(); // key -> act, while GitHub is being called
 const results = new Map(); // key -> [{status, detail}]
 const keptOpen = new Set();
+let completedShut = null; // the selected PR whose auto-opened Completed section you closed
 const diffs = new Map();   // `${key}@${sha}` -> {files} | {error} | {loading: true}
 const openedFiles = new Set();
 const termNote = new Map(); // key -> status/error text in the terminal bar
@@ -279,9 +280,11 @@ function renderQueue() {
     if (!cards.length) return '';
     return `<div class="group"><div class="ghead"><h2>${esc(name)}</h2><span class="count">${cards.length}</span><span class="blurb">${esc(blurb)}</span></div>${cards.map(renderRow).join('')}</div>`;
   }).join('') : '<div class="empty">Nothing is waiting on your review.</div>';
-  // Completed stays collapsed until opened, and stays open after that.
+  // Completed stays collapsed until opened, and stays open after that. It also opens to show the selected PR, without
+  // that counting as opening it (marked data-auto), so it folds again once the selection moves on.
+  const auto = !keptOpen.has('completed') && completedShut !== selected && done.some((c) => c.key === selected);
   const completed = done.length
-    ? `<details class="group completed" data-keep="completed"${keptOpen.has('completed') || done.some((c) => c.key === selected) ? ' open' : ''}><summary class="ghead"><h2>Completed</h2><span class="count">${done.length}</span><span class="blurb">Last 7 days</span></summary>${done.map(renderRow).join('')}</details>`
+    ? `<details class="group completed" data-keep="completed"${keptOpen.has('completed') ? ' open' : auto ? ' open data-auto' : ''}><summary class="ghead"><h2>Completed</h2><span class="count">${done.length}</span><span class="blurb">Last 7 days</span></summary>${done.map(renderRow).join('')}</details>`
     : '';
   $('list').innerHTML = groups + completed;
   $('queue').scrollTop = scroll;
@@ -690,7 +693,7 @@ function render() {
     if (!('_snapReview' in c)) c._snapReview = c.review || null;
     c.review = bestReview(c);
   }
-  if (selected && !cardOf(selected)) selected = null;
+  if (selected && snapshot && !cardOf(selected)) selected = null; // not before the state loads
   renderQueue();
   renderTop();
   renderPr();
@@ -745,7 +748,10 @@ function connectEvents(delay = 500) {
 document.addEventListener('toggle', (e) => {
   const el = e.target;
   const k = el.dataset?.keep;
-  if (k) el.open ? keptOpen.add(k) : keptOpen.delete(k);
+  if (k && el.dataset.auto !== undefined) {
+    // An auto-opened Completed: opening came from the render; closing it is yours and keeps it shut for this PR.
+    if (!el.open) { completedShut = selected; delete el.dataset.auto; }
+  } else if (k) el.open ? keptOpen.add(k) : keptOpen.delete(k);
   // A collapsed (big or generated) file renders its lines the first time it's opened.
   if (el.classList?.contains('file') && el.open && el.dataset.lazy) {
     openedFiles.add(el.dataset.path);
