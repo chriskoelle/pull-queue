@@ -138,6 +138,13 @@ function waitReason(c) {
   return '';
 }
 
+// Shown at the top of both columns, so a PR you've approved never looks like it's still waiting on you.
+function approvedBanner(c) {
+  const acted = actedFor(c);
+  const at = acted?.action === 'approve' ? acted.at : c.done?.reason === 'approved' ? c.done.at : null;
+  return at ? `<div class="approved">✓ Approved by you · ${esc(fmtAgo(at))}</div>` : '';
+}
+
 // ---- Queue
 const ICONS = {
   bad: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
@@ -153,7 +160,7 @@ const REASON_LABEL = { merged: 'Merged', closed: 'Closed', approved: 'You approv
 
 const fmtAgo = (iso) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60_000));
-  return m < 60 ? `${m}m ago` : m < 48 * 60 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
+  return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 48 * 60 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
 };
 
 // Where a completed PR stands now: [icon kind, row state class, text].
@@ -280,7 +287,7 @@ function renderQueue() {
     const cards = list.filter((c) => groupOf(c) === id);
     if (!cards.length) return '';
     return `<div class="group"><div class="ghead"><h2>${esc(name)}</h2><span class="count">${cards.length}</span><span class="blurb">${esc(blurb)}</span></div>${cards.map(renderRow).join('')}</div>`;
-  }).join('') : '<div class="empty">Nothing is waiting on your review.</div>';
+  }).join('') : '<div class="empty">All caught up.</div>';
   // Completed stays collapsed until opened, and stays open after that. It also opens to show the selected PR, without
   // that counting as opening it (marked data-auto), so it folds again once the selection moves on.
   const auto = !keptOpen.has('completed') && completedShut !== selected && done.some((c) => c.key === selected);
@@ -349,13 +356,13 @@ function renderPrTop(c) {
   const notes = [];
   if (c.done) {
     const [, cls, now] = doneState(c);
-    const why = ['merged', 'closed'].includes(c.done.reason) ? '' : `<span class="mute">${esc(REASON_LABEL[c.done.reason] || 'Left the queue')} ${esc(fmtAgo(c.done.at))} · now:</span> `;
+    const why = ['merged', 'closed', 'approved'].includes(c.done.reason) ? '' : `<span class="mute">${esc(REASON_LABEL[c.done.reason] || 'Left the queue')} ${esc(fmtAgo(c.done.at))} · now:</span> `;
     notes.push(`${why}<span class="${cls || 'mute'}">${esc(now)}</span>`);
   }
-  else if (acted) notes.push(`<span class="done">${esc(DONE_LABEL[acted.action] || 'Done')} ✓</span>`);
+  else if (acted && acted.action !== 'approve') notes.push(`<span class="done">${esc(DONE_LABEL[acted.action] || 'Done')} ✓</span>`);
   else if (!primary && waitReason(c)) notes.push(`<span class="mute">${esc(waitReason(c))}</span>`);
   if (res) notes.push(res.map((r) => `<span class="${r.status === 'done' ? 'ok' : r.status === 'failed' ? 'bad' : 'mute'}">${r.status === 'done' ? '✓' : r.status === 'failed' ? '✗' : '–'} ${esc(r.detail)}</span>`).join(' · '));
-  return `<div class="abar">
+  return `${approvedBanner(c)}<div class="abar">
       <h2><a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" title="Open on GitHub"><span class="num">${esc(prLabel(c))}</span>${esc(c.title)} <span class="ext">↗</span></a></h2>
       <div class="meta">${metaLine(c, { top: true })}</div>
       ${acts.length ? `<div class="abtns">${acts.join('')}</div>` : ''}
@@ -375,11 +382,18 @@ let shownTop = null;
 const descOpen = new Set(); // PRs whose full description you expanded
 const descs = new Map(); // `${key}@${sha}` -> {info} | {error} | {loading: true}
 
+const caughtUp = () => !!snapshot && !prs().some(waiting);
+function caughtUpHtml() {
+  const at = refreshStatus.at || snapshot.generated_at;
+  return `<div class="caughtup"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.ok}</svg><h2>You\u2019re all caught up</h2>
+    <p>Nothing is waiting on your review${at ? `. Checked GitHub ${esc(fmtAgo(at))}` : ''}. New requests show up on the left.</p></div>`;
+}
+
 // Claude column, top: the queue's view of the PR (actions, summary) and Claude's review of it.
 function renderTop() {
   const c = cardOf(selected);
   const el = $('ctop');
-  if (!c) { el.innerHTML = '<div class="placeholder">Pick a PR on the left.</div>'; shownTop = null; return; }
+  if (!c) { el.innerHTML = caughtUp() ? caughtUpHtml() : '<div class="placeholder">Pick a PR on the left.</div>'; shownTop = null; return; }
   const scroll = shownTop === c.key ? el.scrollTop : 0;
   el.innerHTML = renderPrTop(c);
   el.scrollTop = scroll;
@@ -390,7 +404,7 @@ function renderTop() {
 function renderPr() {
   const c = cardOf(selected);
   const pane = $('pr');
-  if (!c) { pane.innerHTML = '<div class="placeholder">The PR\u2019s description and diff show here.</div>'; shownPr = null; shownDiff = ''; return; }
+  if (!c) { pane.innerHTML = caughtUp() ? '' : '<div class="placeholder">The PR\u2019s description and diff show here.</div>'; shownPr = null; shownDiff = ''; return; }
   if (shownPr !== c.key) {
     pane.innerHTML = '<div class="prinfo" id="prInfo"></div><div class="diff" id="diff"></div>';
     pane.scrollTop = 0;
@@ -416,7 +430,7 @@ function renderInfo(c) {
     : '<p class="mute">Loading description…</p>';
   const theme = localStorage.getItem('prq-theme') || 'system';
   // The title lives above, with the actions; this column starts with where the branch goes.
-  const html = `<div class="titlerow"><p class="meta">${meta}</p>${themeSwitch(theme)}</div>${body}`;
+  const html = `${approvedBanner(c)}<div class="titlerow"><p class="meta">${meta}</p>${themeSwitch(theme)}</div>${body}`;
   const el = $('prInfo');
   const sig = `${id}|${d ? (info ? 'ok' : d.error || 'loading') : 'none'}|${open}|${theme}`;
   if (el.dataset.sig !== sig) {
@@ -497,7 +511,7 @@ function renderTerm() {
   if (!c) {
     $('tbar').innerHTML = '<span class="st">Claude</span>';
     term.detach();
-    $('tempty').innerHTML = '<div>Pick a PR to review it with Claude here.</div>';
+    $('tempty').innerHTML = caughtUp() ? '' : '<div>Pick a PR to review it with Claude here.</div>';
     $('tempty').classList.add('on');
     return;
   }
@@ -604,13 +618,26 @@ async function send(key) {
   try {
     const { results: byKey } = await api('POST', '/api/actions', { items: [{ key, act: p.act, texts: p.texts }] });
     results.set(key, byKey[key] || []);
-    if (byKey[key]?.[0]?.status === 'done') appState.acted[key] = { action: p.act, at: new Date().toISOString() };
+    if (byKey[key]?.[0]?.status === 'done') { appState.acted[key] = { action: p.act, at: new Date().toISOString() }; moveOn(key); }
   } catch (e) {
     results.set(key, [{ status: 'failed', detail: e.message }]);
   } finally {
     running.delete(key);
     render();
   }
+}
+
+// Once an action lands on GitHub, the PR is finished with, so the selection goes to the next one still waiting (or
+// to the caught-up screen), unless you're typing in its session.
+const waiting = (c) => !c.done && !actedFor(c) && !running.has(c.key);
+function moveOn(key) {
+  if (selected !== key || term.hasFocus()) return;
+  const keys = [...document.querySelectorAll('.group:not(.completed) [data-row]')].map((el) => el.dataset.row);
+  const i = keys.indexOf(key);
+  const open = (k) => k !== key && waiting(cardOf(k) || { done: true });
+  const next = keys.slice(i + 1).find(open) || keys.slice(0, Math.max(i, 0)).reverse().find(open) || null;
+  selected = next;
+  if (next) localStorage.setItem('prq-selected', next); else localStorage.removeItem('prq-selected');
 }
 
 // Counts down on the buttons in place, without re-rendering the page every second.
@@ -633,6 +660,7 @@ async function removeAdded(key) {
   try {
     await api('POST', '/api/state', { op: 'remove', key });
     appState.acted[key] = { action: 'remove', at: new Date().toISOString() };
+    moveOn(key);
   } catch (e) {
     results.set(key, [{ status: 'failed', detail: e.message }]);
   } finally {
@@ -733,10 +761,13 @@ async function load() {
   } catch (e) {
     loadError = /token/.test(e.message) ? 'Open the app with the link the server printed (it carries the access token).' : `Can’t reach the server: ${e.message}`;
   }
-  if (!selected && prs().length) selected = prs()[0].key;
+  // Only the first load picks a PR for you: after you've worked through the queue, new requests wait to be picked.
+  if (firstLoad && !selected && prs().length) selected = prs()[0].key;
+  firstLoad = false;
   render();
 }
 
+let firstLoad = true;
 let reloadTimer = null;
 function connectEvents(delay = 500) {
   const ws = new WebSocket(`ws://${location.host}/ws?token=${encodeURIComponent(TOKEN || '')}`);
