@@ -40,7 +40,7 @@ let reviews = new Map();   // key -> saved review doc (~/.pr-queue/reviews)
 let appState = { overrides: {}, acted: {}, sessions: {} };
 let terms = new Map();     // key -> {sessionId, kind, exited, exitCode, startedAt}
 let baseline = null;       // previous visit's time, for new/changed dots
-let selected = localStorage.getItem('prq-selected');
+let selected = localStorage.getItem('prq-selected'); // '' when you cleared it, so a reload keeps it clear
 // An action runs UNDO_MS after the click unless undone: an approval can't be taken back on GitHub.
 const UNDO_MS = 5000;
 const pending = new Map(); // key -> {act, texts, until, timer}
@@ -637,7 +637,7 @@ function moveOn(key) {
   const open = (k) => k !== key && waiting(cardOf(k) || { done: true });
   const next = keys.slice(i + 1).find(open) || keys.slice(0, Math.max(i, 0)).reverse().find(open) || null;
   selected = next;
-  if (next) localStorage.setItem('prq-selected', next); else localStorage.removeItem('prq-selected');
+  localStorage.setItem('prq-selected', next || '');
 }
 
 // Counts down on the buttons in place, without re-rendering the page every second.
@@ -761,8 +761,8 @@ async function load() {
   } catch (e) {
     loadError = /token/.test(e.message) ? 'Open the app with the link the server printed (it carries the access token).' : `Can’t reach the server: ${e.message}`;
   }
-  // Only the first load picks a PR for you: after you've worked through the queue, new requests wait to be picked.
-  if (firstLoad && !selected && prs().length) selected = prs()[0].key;
+  // Only the first load picks a PR for you, and not if you'd cleared the selection: otherwise new requests wait.
+  if (firstLoad && selected !== '' && !cardOf(selected) && prs().length) selected = prs()[0].key;
   firstLoad = false;
   render();
 }
@@ -822,6 +822,14 @@ document.addEventListener('click', (e) => {
   const row = e.target.closest('[data-row]');
   if (row) select(row.dataset.row);
 });
+
+function deselect() {
+  if (!selected) return;
+  selected = null;
+  localStorage.setItem('prq-selected', '');
+  document.activeElement?.blur();
+  render();
+}
 
 function toggleKeys(force) {
   const show = force ?? $('keys').hidden;
@@ -916,7 +924,7 @@ document.addEventListener('keydown', (e) => {
   if (term.hasFocus() || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.closest?.('input, textarea, select')) return;
   if (e.key === '?') toggleKeys();
-  else if (e.key === 'Escape') toggleKeys(false);
+  else if (e.key === 'Escape') { if ($('keys').hidden) deselect(); else toggleKeys(false); }
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown'); }
 });
 
