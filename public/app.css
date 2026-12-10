@@ -190,6 +190,7 @@ details.completed .row{opacity:.85}
 .caughtup h2{margin:10px 0 6px;font-size:17px;color:var(--ink)}
 .caughtup p{margin:0;font-size:13px}
 .approved{margin:0 0 12px;padding:7px 12px;border-radius:7px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600;font-size:13px}
+.abar .approved{margin-bottom:10px}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
 .summary{margin:10px 0 0}
 .summary p{margin:0 0 6px}

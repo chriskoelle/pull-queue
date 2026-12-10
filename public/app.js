@@ -362,8 +362,8 @@ function renderPrTop(c) {
   else if (acted && acted.action !== 'approve') notes.push(`<span class="done">${esc(DONE_LABEL[acted.action] || 'Done')} ✓</span>`);
   else if (!primary && waitReason(c)) notes.push(`<span class="mute">${esc(waitReason(c))}</span>`);
   if (res) notes.push(res.map((r) => `<span class="${r.status === 'done' ? 'ok' : r.status === 'failed' ? 'bad' : 'mute'}">${r.status === 'done' ? '✓' : r.status === 'failed' ? '✗' : '–'} ${esc(r.detail)}</span>`).join(' · '));
-  return `${approvedBanner(c)}<div class="abar">
-      <h2><a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" title="Open on GitHub"><span class="num">${esc(prLabel(c))}</span>${esc(c.title)} <span class="ext">↗</span></a></h2>
+  return `<div class="abar">
+      ${approvedBanner(c)}<h2><a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener" title="Open on GitHub"><span class="num">${esc(prLabel(c))}</span>${esc(c.title)} <span class="ext">↗</span></a></h2>
       <div class="meta">${metaLine(c, { top: true })}</div>
       ${acts.length ? `<div class="abtns">${acts.join('')}</div>` : ''}
       ${notes.length ? `<div class="anote">${notes.join(' ')}</div>` : ''}
