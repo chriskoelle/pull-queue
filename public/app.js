@@ -820,17 +820,41 @@ function reviewKey() {
   else startTerm(selected, reviewCurrent(c) && sessionOf(c) ? 'resume' : 'review');
 }
 
+let peekTimer = null;
+function setPeek(on) {
+  clearTimeout(peekTimer);
+  $('app').classList.toggle('qpeek', on);
+}
 function setCollapsed(on) {
+  setPeek(false);
   $('app').classList.toggle('qcollapsed', on);
   localStorage.setItem('prq-qcollapsed', on ? '1' : '');
+  const label = on ? 'Keep the sidebar open' : 'Collapse the sidebar';
+  $('collapseBtn').setAttribute('aria-label', label);
+  $('collapseBtn').title = `${label} (⌘B)`;
 }
 const toggleCollapsed = () => setCollapsed(!$('app').classList.contains('qcollapsed'));
 setCollapsed(!!localStorage.getItem('prq-qcollapsed'));
 $('collapseBtn').addEventListener('click', toggleCollapsed);
 $('rail').addEventListener('click', toggleCollapsed);
+// A collapsed queue opens over the Claude column while you hover it. The delays keep it shut when the mouse only
+// passes over the rail on its way to the terminal.
+const PEEK_OPEN_MS = 250;
+const PEEK_CLOSE_MS = 300;
+$('queue').addEventListener('mouseenter', () => {
+  if (!$('app').classList.contains('qcollapsed')) return;
+  clearTimeout(peekTimer);
+  if (!$('app').classList.contains('qpeek')) peekTimer = setTimeout(() => setPeek(true), PEEK_OPEN_MS);
+});
+$('queue').addEventListener('mouseleave', () => {
+  clearTimeout(peekTimer);
+  if ($('app').classList.contains('qpeek')) peekTimer = setTimeout(() => setPeek(false), PEEK_CLOSE_MS);
+});
+// Picking a PR from the peeked queue gives the space back.
+$('list').addEventListener('click', (e) => { if (e.target.closest('[data-row]') && $('app').classList.contains('qpeek')) setPeek(false); });
 
 const META_KEYS = {
-  Backslash: toggleCollapsed,
+  KeyB: toggleCollapsed,
   ArrowUp: () => move(false),
   ArrowDown: () => move(true),
   KeyJ: toggleFocus,

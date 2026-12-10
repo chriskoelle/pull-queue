@@ -34,6 +34,10 @@ button{font:inherit}
 .rail{display:none}
 #app.qcollapsed .rail{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0;background:none;border:0;color:var(--mute);cursor:pointer}
 #app.qcollapsed .rail:hover{color:var(--ink);background:var(--plane)}
+/* Hovering the rail shows the queue over the Claude column, leaving the columns (and the terminal's size) as they are. */
+#app.qpeek #queue{z-index:10;width:var(--queue-w);overflow-y:auto;background:var(--bg);box-shadow:6px 0 24px rgb(0 0 0 / .3)}
+#app.qpeek #queue > :not(.rail){visibility:visible}
+#app.qpeek .rail{display:none}
 .rail svg,.iconbtn svg{width:16px;height:16px}
 .rcount{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .qtools{display:flex;align-items:center;gap:10px}
