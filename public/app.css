@@ -185,15 +185,18 @@ details.completed .row{opacity:.85}
 .md details{margin:0 0 8px}
 .md input[type=checkbox]{margin-right:4px}
 .placeholder{color:var(--mute);margin-top:40px;text-align:center}
-.emptystate{margin:14vh auto 0;max-width:360px;text-align:center;color:var(--mute);font-size:13px}
+/* Centered in its pane; the top padding balances the pane's bottom padding. */
+.emptystate{box-sizing:border-box;height:100%;padding-top:16px;max-width:360px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px}
 .emptystate .eicon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--plane)}
 .emptystate .eicon.ok{background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .emptystate svg{width:26px;height:26px;fill:none;stroke:var(--mute);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .emptystate .ok svg{stroke:var(--ok)}
 .emptystate h2{margin:12px 0 6px;font-size:16px;color:var(--ink)}
 .emptystate p{margin:4px 0}
-.emptystate .chip{margin-top:8px}
-.emptystate kbd{font:600 11px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
+.emptystate .chip{margin-top:0}
+.emptystate p:has(.chip){margin-top:12px}
+.emptystate p{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.emptystate kbd{display:inline-flex;align-items:center;min-height:20px;font:500 12.5px system-ui,-apple-system,sans-serif;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;color:var(--ink)}
 .approved{margin:0 0 12px;padding:7px 12px;border-radius:7px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600;font-size:13px}
 .abar .approved{margin-bottom:10px}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
