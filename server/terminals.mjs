@@ -104,6 +104,9 @@ export async function start({ key, slug, number, sha, mode, prev, prevSha, cols 
   }
   await mkdir(cwd, { recursive: true });
   const prompt = await reviewPrompt({ slug, number, sha, sessionId, checkout });
+  // You reach these sessions through the app, so Remote Control (on by default for many) only adds startup notices,
+  // such as another process already holding it for a resumed conversation.
+  args.push('--settings', JSON.stringify({ remoteControlAtStartup: false }));
   args.push('--append-system-prompt', prompt, '--allowedTools', ...REVIEW_TOOLS);
   if (mode === 'review') {
     args.push('--', prev
