@@ -29,15 +29,17 @@ button{font:inherit}
 /* Collapsed, the queue is a rail that expands it again. Its rows stay laid out (only hidden) so ⌘↑ ⌘↓ still walk them. */
 #app.qcollapsed{grid-template-columns:40px 0 minmax(420px,var(--claude-w)) 6px minmax(380px,1fr)}
 #app.qcollapsed #qgutter{pointer-events:none}
-#app.qcollapsed #queue{overflow:hidden;border-right:1px solid var(--line)}
-#app.qcollapsed #queue > :not(.rail){visibility:hidden}
+#app.qcollapsed #queue{width:40px;overflow:hidden;z-index:10;background:var(--bg);border-right:1px solid var(--line);transition:width .18s ease,box-shadow .18s ease}
+/* Laid out at full width throughout, so the peek reveals the queue rather than reflowing it as it grows. */
+#app.qcollapsed #queue > :not(.rail){min-width:var(--queue-w);box-sizing:border-box;visibility:hidden;transition:visibility 0s .18s}
 .rail{display:none}
-#app.qcollapsed .rail{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0;background:none;border:0;color:var(--mute);cursor:pointer}
+#app.qcollapsed .rail{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0;background:none;border:0;color:var(--mute);cursor:pointer;transition:opacity .12s ease .12s}
 #app.qcollapsed .rail:hover{color:var(--ink);background:var(--plane)}
 /* Hovering the rail shows the queue over the Claude column, leaving the columns (and the terminal's size) as they are. */
-#app.qpeek #queue{z-index:10;width:var(--queue-w);overflow-y:auto;background:var(--bg);box-shadow:6px 0 24px rgb(0 0 0 / .3)}
-#app.qpeek #queue > :not(.rail){visibility:visible}
-#app.qpeek .rail{display:none}
+#app.qpeek #queue{width:var(--queue-w);overflow:hidden auto;box-shadow:6px 0 24px rgb(0 0 0 / .3)}
+#app.qpeek #queue > :not(.rail){visibility:visible;transition-delay:0s}
+#app.qpeek .rail{opacity:0;pointer-events:none;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){#app.qcollapsed #queue,#app.qcollapsed #queue > *{transition:none}}
 .rail svg,.iconbtn svg{width:16px;height:16px}
 .rcount{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .qtools{display:flex;align-items:center;gap:10px}
