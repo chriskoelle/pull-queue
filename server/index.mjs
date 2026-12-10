@@ -82,7 +82,7 @@ const cardFor = (snapshot, done, key) => [...(snapshot?.prs || []), ...(done || 
 
 async function fullState() {
   const [snapshot, done, reviews, state] = await Promise.all([store.readSnapshot(), store.readDone(), store.readReviews(), store.readState()]);
-  return { snapshot, done, reviews, state, terminals: terminals.list(), refresh: { ...refresh.getStatus(), summarizing: summarize.pending().length } };
+  return { snapshot, done, reviews, state, terminals: terminals.list(), refresh: { ...refresh.getStatus(), summarizing: summarize.pending().length, next_at: new Date(nextRefreshAt).toISOString() } };
 }
 
 // A PR to add to the queue yourself: a GitHub link, owner/repo#123, or repo#123 when the queue (or config.orgs)
@@ -261,7 +261,8 @@ const broadcast = () => { for (const ws of events.clients) ws.send('{"t":"change
 store.onChange(broadcast);
 summarize.setListener(() => refresh.applySummaries().catch((e) => console.error(`applying summaries: ${e.message}`)));
 const refreshNow = () => refresh.refresh().catch((e) => console.error(`refresh failed: ${e.message}`)).finally(broadcast);
-setInterval(refreshNow, REFRESH_EVERY_MS).unref();
+let nextRefreshAt = Date.now() + REFRESH_EVERY_MS;
+setInterval(() => { nextRefreshAt = Date.now() + REFRESH_EVERY_MS; refreshNow(); }, REFRESH_EVERY_MS).unref();
 terminals.setListener(broadcast);
 
 server.on('upgrade', (req, socket, head) => {

@@ -278,7 +278,8 @@ function renderQueue() {
   renderWhen();
   if (!snapshot) { $('sub').textContent = refreshStatus.running ? 'Loading your queue from GitHub…' : 'No queue yet.'; $('list').innerHTML = ''; return; }
   const list = prs();
-  $('sub').textContent = `${list.length} waiting on you`;
+  const left = list.filter(waiting).length;
+  $('sub').textContent = left ? `${left} waiting on you` : 'All caught up';
   $('railCount').textContent = list.length || '';
   const errors = [...(snapshot.errors || []), ...(refreshStatus.error ? [`Refresh failed: ${refreshStatus.error}`] : [])];
   $('notes').innerHTML = errors.map((e) => `<div class="note bad">${esc(e)}</div>`).join('');
@@ -287,7 +288,7 @@ function renderQueue() {
     const cards = list.filter((c) => groupOf(c) === id);
     if (!cards.length) return '';
     return `<div class="group"><div class="ghead"><h2>${esc(name)}</h2><span class="count">${cards.length}</span><span class="blurb">${esc(blurb)}</span></div>${cards.map(renderRow).join('')}</div>`;
-  }).join('') : '<div class="empty">All caught up.</div>';
+  }).join('') : ''; // the subtitle says you're caught up
   // Completed stays collapsed until opened, and stays open after that. It also opens to show the selected PR, without
   // that counting as opening it (marked data-auto), so it folds again once the selection moves on.
   const auto = !keptOpen.has('completed') && completedShut !== selected && done.some((c) => c.key === selected);
@@ -383,17 +384,45 @@ const descOpen = new Set(); // PRs whose full description you expanded
 const descs = new Map(); // `${key}@${sha}` -> {info} | {error} | {loading: true}
 
 const caughtUp = () => !!snapshot && !prs().some(waiting);
+const sameDay = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
+function todayTally() {
+  const n = { approved: 0, dropped: 0, merged: 0 };
+  for (const c of done) {
+    if (c.done.state === 'MERGED' && sameDay(c.done.merged_at)) n.merged++;
+    if (!sameDay(c.done.at)) continue;
+    if (c.done.reason === 'approved') n.approved++;
+    else if (c.done.reason === 'dropped' || c.done.reason === 'removed') n.dropped++;
+  }
+  // Acted on but not yet out of the queue: the next refresh moves these to Completed.
+  for (const c of prs()) {
+    const a = actedFor(c)?.action;
+    if (a === 'approve') n.approved++; else if (a === 'remove-me' || a === 'remove') n.dropped++;
+  }
+  return Object.entries(n).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(' · ');
+}
+const keycap = (k) => `<kbd>${k}</kbd>`;
+const INBOX = '<path d="M3 13h5l1.5 2.5h5L16 13h5"/><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>';
+const emptyState = (icon, title, ...lines) => `<div class="emptystate"><span class="eicon ${icon}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon] || INBOX}</svg></span><h2>${title}</h2>${lines.filter(Boolean).map((l) => `<p>${l}</p>`).join('')}</div>`;
 function caughtUpHtml() {
-  const at = refreshStatus.at || snapshot.generated_at;
-  return `<div class="caughtup"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.ok}</svg><h2>You\u2019re all caught up</h2>
-    <p>Nothing is waiting on your review${at ? `. Checked GitHub ${esc(fmtAgo(at))}` : ''}. New requests show up on the left.</p></div>`;
+  const tally = todayTally();
+  const next = refreshStatus.next_at && new Date(refreshStatus.next_at) - Date.now();
+  const when = refreshStatus.running ? 'Checking GitHub now' : next > 0 ? `Next check in ~${Math.max(1, Math.round(next / 60_000))}m` : 'Checking again soon';
+  return emptyState('ok', 'You\u2019re all caught up', tally && `Today: ${esc(tally)}`, `${when} · ${keycap('⌘⇧R')} to check now`);
+}
+function pickHtml() {
+  const list = prs().filter(waiting);
+  const ready = list.filter((c) => primaryAction(c) === 'approve').length;
+  const first = document.querySelector('.group:not(.completed) [data-row]')?.dataset.row;
+  const c = cardOf(first);
+  return emptyState('inbox', `${list.length} PR${list.length === 1 ? '' : 's'} waiting on you`, ready ? `${ready} ready to approve` : '',
+    c ? `<button class="chip" type="button" data-pick="${esc(c.key)}">Start with ${esc(prLabel(c))} →</button> <span class="mute">or ${keycap('⌘↓')}</span>` : '');
 }
 
 // Claude column, top: the queue's view of the PR (actions, summary) and Claude's review of it.
 function renderTop() {
   const c = cardOf(selected);
   const el = $('ctop');
-  if (!c) { el.innerHTML = caughtUp() ? caughtUpHtml() : '<div class="placeholder">Pick a PR on the left.</div>'; shownTop = null; return; }
+  if (!c) { el.innerHTML = caughtUp() ? caughtUpHtml() : pickHtml(); shownTop = null; return; }
   const scroll = shownTop === c.key ? el.scrollTop : 0;
   el.innerHTML = renderPrTop(c);
   el.scrollTop = scroll;
@@ -404,7 +433,7 @@ function renderTop() {
 function renderPr() {
   const c = cardOf(selected);
   const pane = $('pr');
-  if (!c) { pane.innerHTML = caughtUp() ? '' : '<div class="placeholder">The PR\u2019s description and diff show here.</div>'; shownPr = null; shownDiff = ''; return; }
+  if (!c) { pane.innerHTML = ''; shownPr = null; shownDiff = ''; return; }
   if (shownPr !== c.key) {
     pane.innerHTML = '<div class="prinfo" id="prInfo"></div><div class="diff" id="diff"></div>';
     pane.scrollTop = 0;
@@ -511,7 +540,7 @@ function renderTerm() {
   if (!c) {
     $('tbar').innerHTML = '<span class="st">Claude</span>';
     term.detach();
-    $('tempty').innerHTML = caughtUp() ? '' : '<div>Pick a PR to review it with Claude here.</div>';
+    $('tempty').innerHTML = '';
     $('tempty').classList.add('on');
     return;
   }
@@ -804,7 +833,8 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) {
     const d = b.dataset;
-    if (d.act) act(d.key, d.act);
+    if (d.pick) select(d.pick);
+    else if (d.act) act(d.key, d.act);
     else if (d.override) toggleOverride(d.override);
     else if (d.review) termLive(d.review) ? (select(d.review), term.focus()) : (select(d.review, { focusRow: false }), startTerm(d.review, 'review'));
     else if (d.loc) jumpToItem(cardOf(selected), d.loc);
@@ -982,7 +1012,7 @@ if (!TOKEN) {
   connectEvents();
 }
 // Keep "Updated" and "next ~" honest while the window stays open.
-setInterval(() => { if (snapshot) renderQueue(); }, 60_000);
+setInterval(() => { if (snapshot) renderQueue(); if (!selected) renderTop(); }, 60_000);
 window.addEventListener('focus', () => {
   const last = refreshStatus.at || snapshot?.generated_at;
   if (TOKEN && !refreshStatus.running && (!last || Date.now() - new Date(last) > REFOCUS_REFRESH_MS)) refreshNow();

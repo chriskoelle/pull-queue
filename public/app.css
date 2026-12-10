@@ -185,10 +185,15 @@ details.completed .row{opacity:.85}
 .md details{margin:0 0 8px}
 .md input[type=checkbox]{margin-right:4px}
 .placeholder{color:var(--mute);margin-top:40px;text-align:center}
-.caughtup{margin:18vh auto 0;max-width:340px;text-align:center;color:var(--mute)}
-.caughtup svg{width:36px;height:36px;fill:none;stroke:var(--ok);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.caughtup h2{margin:10px 0 6px;font-size:17px;color:var(--ink)}
-.caughtup p{margin:0;font-size:13px}
+.emptystate{margin:14vh auto 0;max-width:360px;text-align:center;color:var(--mute);font-size:13px}
+.emptystate .eicon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--plane)}
+.emptystate .eicon.ok{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.emptystate svg{width:26px;height:26px;fill:none;stroke:var(--mute);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.emptystate .ok svg{stroke:var(--ok)}
+.emptystate h2{margin:12px 0 6px;font-size:16px;color:var(--ink)}
+.emptystate p{margin:4px 0}
+.emptystate .chip{margin-top:8px}
+.emptystate kbd{font:600 11px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
 .approved{margin:0 0 12px;padding:7px 12px;border-radius:7px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600;font-size:13px}
 .abar .approved{margin-bottom:10px}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
