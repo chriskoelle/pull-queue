@@ -272,6 +272,7 @@ function renderQueue() {
   if (!snapshot) { $('sub').textContent = refreshStatus.running ? 'Loading your queue from GitHub…' : 'No queue yet.'; $('list').innerHTML = ''; return; }
   const list = prs();
   $('sub').textContent = `${list.length} waiting on you`;
+  $('railCount').textContent = list.length || '';
   const errors = [...(snapshot.errors || []), ...(refreshStatus.error ? [`Refresh failed: ${refreshStatus.error}`] : [])];
   $('notes').innerHTML = errors.map((e) => `<div class="note bad">${esc(e)}</div>`).join('');
   const scroll = $('queue').scrollTop;
@@ -819,7 +820,17 @@ function reviewKey() {
   else startTerm(selected, reviewCurrent(c) && sessionOf(c) ? 'resume' : 'review');
 }
 
+function setCollapsed(on) {
+  $('app').classList.toggle('qcollapsed', on);
+  localStorage.setItem('prq-qcollapsed', on ? '1' : '');
+}
+const toggleCollapsed = () => setCollapsed(!$('app').classList.contains('qcollapsed'));
+setCollapsed(!!localStorage.getItem('prq-qcollapsed'));
+$('collapseBtn').addEventListener('click', toggleCollapsed);
+$('rail').addEventListener('click', toggleCollapsed);
+
 const META_KEYS = {
+  Backslash: toggleCollapsed,
   ArrowUp: () => move(false),
   ArrowDown: () => move(true),
   KeyJ: toggleFocus,
