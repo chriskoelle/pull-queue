@@ -383,6 +383,8 @@ let shownTop = null;
 const descOpen = new Set(); // PRs whose full description you expanded
 const descs = new Map(); // `${key}@${sha}` -> {info} | {error} | {loading: true}
 
+// The app icon's mark, flat and a shade off the background, for panes with nothing to show (as editors do).
+const GHOST = '<div class="ghost" aria-hidden="true"><svg viewBox="195 325 600 375"><path d="M240 372 L392 512 L240 652" fill="none" stroke="currentColor" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/><rect x="474" y="372" width="316" height="96" rx="48" fill="currentColor"/><rect x="474" y="556" width="216" height="96" rx="48" fill="currentColor"/></svg></div>';
 const caughtUp = () => !!snapshot && !prs().some(waiting);
 const sameDay = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
 function todayTally() {
@@ -433,7 +435,7 @@ function renderTop() {
 function renderPr() {
   const c = cardOf(selected);
   const pane = $('pr');
-  if (!c) { pane.innerHTML = ''; shownPr = null; shownDiff = ''; return; }
+  if (!c) { pane.innerHTML = GHOST; shownPr = null; shownDiff = ''; return; }
   if (shownPr !== c.key) {
     pane.innerHTML = '<div class="prinfo" id="prInfo"></div><div class="diff" id="diff"></div>';
     pane.scrollTop = 0;
@@ -540,7 +542,7 @@ function renderTerm() {
   if (!c) {
     $('tbar').innerHTML = '<span class="st">Claude</span>';
     term.detach();
-    $('tempty').innerHTML = '';
+    $('tempty').innerHTML = GHOST;
     $('tempty').classList.add('on');
     return;
   }

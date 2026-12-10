@@ -155,7 +155,7 @@ details.completed .row{opacity:.85}
 .hgutter:hover,.hgutter.drag{background:var(--new)}
 
 /* PR column */
-#pr{overflow-y:auto;padding:16px 20px 80px}
+#pr{position:relative;overflow-y:auto;padding:16px 20px 80px}
 .prinfo h2{font-size:16px;margin:0 0 4px;line-height:1.3}
 .prinfo h2 a{text-decoration:none}.prinfo h2 a:hover{text-decoration:underline}
 .prinfo .meta{font-size:12.5px;color:var(--mute);margin:0 0 12px}
@@ -187,6 +187,9 @@ details.completed .row{opacity:.85}
 .placeholder{color:var(--mute);margin-top:40px;text-align:center}
 /* Centered in its pane; the top padding balances the pane's bottom padding. */
 .emptystate{box-sizing:border-box;height:100%;padding-top:16px;max-width:360px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px}
+.ghost{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:light-dark(rgb(0 0 0 / .06),rgb(0 0 0 / .3))}
+.ghost svg{width:min(38%,300px);height:auto}
+.tempty .ghost{color:rgb(0 0 0 / .3)}
 .emptystate .eicon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--plane)}
 .emptystate .eicon.ok{background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .emptystate svg{width:26px;height:26px;fill:none;stroke:var(--mute);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
