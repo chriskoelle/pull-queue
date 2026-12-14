@@ -41,6 +41,11 @@ button{font:inherit}
 #app.qpeek #queue{width:var(--queue-w);overflow:hidden auto;box-shadow:6px 0 24px rgb(0 0 0 / .3)}
 #app.qpeek #queue > :not(.rail){visibility:visible;transition-delay:0s}
 #app.qpeek .rail{opacity:0;pointer-events:none;transition-delay:0s}
+/* Toggling slides the columns. The queue follows its column (not its own width transition) and keeps its rows at full
+   width, clipped, so they don't reflow at every step. */
+#app.qanim{transition:grid-template-columns .18s ease}
+#app.qanim #queue{width:auto;overflow:hidden;transition:none}
+#app.qanim #queue > :not(.rail){min-width:var(--queue-w);box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){#app.qcollapsed #queue,#app.qcollapsed #queue > *{transition:none}}
 .rail svg,.iconbtn svg{width:16px;height:16px}
 .rcount{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}

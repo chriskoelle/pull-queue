@@ -905,7 +905,20 @@ function setCollapsed(on) {
   $('collapseBtn').setAttribute('aria-label', label);
   $('collapseBtn').title = `${label} (⌘B)`;
 }
-const toggleCollapsed = () => setCollapsed(!$('app').classList.contains('qcollapsed'));
+const SIDEBAR_ANIM_MS = 180;
+let animTimer = null;
+// Animated only when you toggle it: a drag of the sidebar's edge or a reload should not move the columns slowly.
+function toggleCollapsed() {
+  const app = $('app');
+  // Pinning a peeked queue isn't animated: it's already open, and sliding its column would shrink it first.
+  if (!app.classList.contains('qpeek') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    clearTimeout(animTimer);
+    app.classList.add('qanim');
+    term.holdFit(SIDEBAR_ANIM_MS);
+    animTimer = setTimeout(() => app.classList.remove('qanim'), SIDEBAR_ANIM_MS + 20);
+  }
+  setCollapsed(!app.classList.contains('qcollapsed'));
+}
 setCollapsed(!!localStorage.getItem('prq-qcollapsed'));
 $('collapseBtn').addEventListener('click', toggleCollapsed);
 $('railExpand').addEventListener('click', toggleCollapsed);

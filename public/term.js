@@ -39,7 +39,10 @@ export function createTerminal(el, { token }) {
   term.textarea?.addEventListener('focus', () => send({ t: 'focus' }));
   window.addEventListener('focus', () => send({ t: 'focus' }));
 
-  const refit = () => { if (el.offsetWidth && el.offsetHeight) { try { fit.fit(); } catch { /* hidden */ } } };
+  // While the layout animates, refitting every frame would resize the session each time and make Claude redraw.
+  let heldUntil = 0;
+  const refit = () => { if (Date.now() < heldUntil) return; if (el.offsetWidth && el.offsetHeight) { try { fit.fit(); } catch { /* hidden */ } } };
+  const holdFit = (ms) => { heldUntil = Date.now() + ms; setTimeout(refit, ms + 20); };
   new ResizeObserver(refit).observe(el);
   refit();
 
@@ -77,6 +80,7 @@ export function createTerminal(el, { token }) {
     blur: () => term.blur(),
     size: () => ({ cols: term.cols, rows: term.rows }),
     refit,
+    holdFit,
     hasFocus: () => el.contains(document.activeElement),
   };
 }
