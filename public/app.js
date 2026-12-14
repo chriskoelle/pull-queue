@@ -894,6 +894,7 @@ function reviewKey() {
 let peekTimer = null;
 function setPeek(on) {
   clearTimeout(peekTimer);
+  peekTimer = null;
   $('app').classList.toggle('qpeek', on);
 }
 function setCollapsed(on) {
@@ -907,19 +908,21 @@ function setCollapsed(on) {
 const toggleCollapsed = () => setCollapsed(!$('app').classList.contains('qcollapsed'));
 setCollapsed(!!localStorage.getItem('prq-qcollapsed'));
 $('collapseBtn').addEventListener('click', toggleCollapsed);
-$('rail').addEventListener('click', toggleCollapsed);
+$('railExpand').addEventListener('click', toggleCollapsed);
 // A collapsed queue opens over the Claude column while you hover it. The delays keep it shut when the mouse only
-// passes over the rail on its way to the terminal.
+// passes over the rail on its way to the terminal. Hovering the expand button doesn't count: the peek would cover
+// it just as you went to click it, and look as if the click had already worked.
 const PEEK_OPEN_MS = 250;
 const PEEK_CLOSE_MS = 300;
-$('queue').addEventListener('mouseenter', () => {
+$('queue').addEventListener('mousemove', (e) => {
   if (!$('app').classList.contains('qcollapsed')) return;
-  clearTimeout(peekTimer);
-  if (!$('app').classList.contains('qpeek')) peekTimer = setTimeout(() => setPeek(true), PEEK_OPEN_MS);
+  if ($('app').classList.contains('qpeek')) { clearTimeout(peekTimer); peekTimer = null; return; }
+  if (e.target.closest('#railExpand')) { clearTimeout(peekTimer); peekTimer = null; return; }
+  if (!peekTimer) peekTimer = setTimeout(() => { peekTimer = null; setPeek(true); }, PEEK_OPEN_MS);
 });
 $('queue').addEventListener('mouseleave', () => {
   clearTimeout(peekTimer);
-  if ($('app').classList.contains('qpeek')) peekTimer = setTimeout(() => setPeek(false), PEEK_CLOSE_MS);
+  peekTimer = $('app').classList.contains('qpeek') ? setTimeout(() => { peekTimer = null; setPeek(false); }, PEEK_CLOSE_MS) : null;
 });
 // Picking a PR from the peeked queue gives the space back.
 $('list').addEventListener('click', (e) => { if (e.target.closest('[data-row]') && $('app').classList.contains('qpeek')) setPeek(false); });

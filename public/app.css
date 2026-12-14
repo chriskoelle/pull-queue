@@ -33,8 +33,10 @@ button{font:inherit}
 /* Laid out at full width throughout, so the peek reveals the queue rather than reflowing it as it grows. */
 #app.qcollapsed #queue > :not(.rail){min-width:var(--queue-w);box-sizing:border-box;visibility:hidden;transition:visibility 0s .18s}
 .rail{display:none}
-#app.qcollapsed .rail{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0;background:none;border:0;color:var(--mute);cursor:pointer;transition:opacity .12s ease .12s}
-#app.qcollapsed .rail:hover{color:var(--ink);background:var(--plane)}
+#app.qcollapsed .rail{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0;color:var(--mute);transition:opacity .12s ease .12s}
+/* The expand button never starts the peek (see app.js), so it's still there when you reach it. */
+.rexpand{display:grid;place-items:center;width:30px;height:30px;padding:0;margin-top:-7px;background:none;border:0;border-radius:6px;color:var(--mute);cursor:pointer}
+.rexpand:hover{color:var(--ink);background:var(--plane)}
 /* Hovering the rail shows the queue over the Claude column, leaving the columns (and the terminal's size) as they are. */
 #app.qpeek #queue{width:var(--queue-w);overflow:hidden auto;box-shadow:6px 0 24px rgb(0 0 0 / .3)}
 #app.qpeek #queue > :not(.rail){visibility:visible;transition-delay:0s}
