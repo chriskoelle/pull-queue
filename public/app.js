@@ -1,4 +1,5 @@
 import { findFile, lineId, parseDiff, renderDiff } from './diff.js';
+import { loadLanguages } from './highlight.js';
 import { createTerminal } from './term.js';
 import { after, esc, fmtTime, fmtWhen, safeUrl } from './util.js';
 
@@ -506,7 +507,9 @@ async function loadDiff(c) {
   diffs.set(id, { loading: true });
   try {
     const { diff } = await api('GET', `/api/diff?repo=${encodeURIComponent(slugOf(c))}&number=${c.number}`);
-    diffs.set(id, { files: parseDiff(diff) });
+    const files = parseDiff(diff);
+    await loadLanguages(files);
+    diffs.set(id, { files });
   } catch (e) {
     diffs.set(id, { error: e.message });
   }

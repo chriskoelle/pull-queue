@@ -1,6 +1,7 @@
 // Unified diff (from `gh pr diff`) to HTML, with review items shown under the lines they're about.
 
 import { esc } from './util.js';
+import { highlightFile } from './highlight.js';
 
 const COLLAPSE_LINES = 1500;
 const NOISE = /(^|\/)(package-lock\.json|yarn\.lock|Gemfile\.lock|pnpm-lock\.yaml|structure\.sql|schema\.rb)$|\.(min\.js|map|snap)$/;
@@ -63,6 +64,7 @@ function renderFile(f, fi, notes, opened) {
   const head = `<summary><span class="path" title="${esc(f.path)}">${esc(f.status === 'renamed' ? `${f.oldPath} → ${f.path}` : f.path)}</span>${f.status === 'added' ? '<span class="ok">new</span>' : f.status === 'deleted' ? '<span class="bad">deleted</span>' : ''}<span class="n"><span class="ok">+${f.adds}</span> <span class="bad">−${f.dels}</span></span></summary>`;
   if (f.binary) return `<details class="file" id="${fileId(fi)}" open data-path="${esc(f.path)}">${head}<div class="big">Binary file</div></details>`;
   if (collapsed) return `<details class="file" id="${fileId(fi)}" data-path="${esc(f.path)}" data-lazy="1">${head}<div class="big">${lines} lines, collapsed. Open to show.</div></details>`;
+  highlightFile(f);
   const rows = [];
   const placed = new Set();
   for (const h of f.hunks) {
@@ -71,7 +73,7 @@ function renderFile(f, fi, notes, opened) {
       if (l.t === 'meta') { rows.push(`<tr><td class="ln"></td><td class="ln"></td><td class="c mute">${esc(l.text)}</td></tr>`); continue; }
       const cls = l.t === 'add' ? 'add' : l.t === 'del' ? 'del' : '';
       const id = l.n ? ` id="${lineId(fi, l.n)}"` : '';
-      rows.push(`<tr class="${cls}"${id}><td class="ln">${l.o ?? ''}</td><td class="ln">${l.n ?? ''}</td><td class="c">${esc(l.text) || ' '}</td></tr>`);
+      rows.push(`<tr class="${cls}"${id}><td class="ln">${l.o ?? ''}</td><td class="ln">${l.n ?? ''}</td><td class="c">${l.h ?? (esc(l.text) || ' ')}</td></tr>`);
       if (l.n && notes.has(l.n)) { for (const it of notes.get(l.n)) rows.push(annoRow(it)); placed.add(l.n); }
     }
   }
