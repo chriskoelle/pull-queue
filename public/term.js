@@ -20,6 +20,13 @@ export function createTerminal(el, { token }) {
   term.loadAddon(fit);
   term.loadAddon(new window.WebLinksAddon.WebLinksAddon((_e, uri) => openLink(uri)));
   term.open(el);
+  // The default DOM renderer redraws every visible row as elements on each scroll step, which makes
+  // scrolling a tall pane with deep scrollback slow and jumpy. Fall back to it if WebGL is unavailable or lost.
+  try {
+    const webgl = new window.WebglAddon.WebglAddon();
+    webgl.onContextLoss(() => webgl.dispose());
+    term.loadAddon(webgl);
+  } catch { /* DOM renderer */ }
 
   let ws = null;
   let key = null;

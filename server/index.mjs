@@ -34,6 +34,7 @@ const MOUNTS = [
   ['/vendor/xterm/', join(ROOT, 'node_modules/@xterm/xterm')],
   ['/vendor/addon-fit/', join(ROOT, 'node_modules/@xterm/addon-fit')],
   ['/vendor/addon-web-links/', join(ROOT, 'node_modules/@xterm/addon-web-links')],
+  ['/vendor/addon-webgl/', join(ROOT, 'node_modules/@xterm/addon-webgl')],
   ['/vendor/hljs/', join(ROOT, 'node_modules/@highlightjs/cdn-assets')],
 ];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.map': 'application/json' };
