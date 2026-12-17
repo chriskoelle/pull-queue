@@ -41,6 +41,28 @@ export function createTerminal(el, { token }) {
     if (e.type === 'keydown') { e.preventDefault(); send({ t: 'in', d: seq }); }
     return false;
   });
+  // When the app has mouse reporting on (Claude's fullscreen TUI), xterm scales small pixel deltas by 0.3 and
+  // floors them, so slow mouse-wheel notches often send nothing and scrolling stutters. Send the SGR wheel report
+  // ourselves: the first event after a pause always scrolls, and a continuous stream scrolls once per WHEEL_PX.
+  const WHEEL_PX = 10, WHEEL_GAP_MS = 120;
+  let wheelAcc = 0, wheelAt = -Infinity, wheelDir = 0;
+  term.attachCustomWheelEventHandler((e) => {
+    if (term.modes.mouseTrackingMode === 'none' || !e.deltaY || e.shiftKey) return true;
+    if (term._core?.coreMouseService?.activeEncoding !== 'SGR') return true;
+    e.preventDefault();
+    const dir = Math.sign(e.deltaY);
+    const fresh = e.timeStamp - wheelAt > WHEEL_GAP_MS || dir !== wheelDir;
+    wheelAt = e.timeStamp;
+    wheelDir = dir;
+    wheelAcc = (fresh ? 0 : wheelAcc) + (e.deltaMode === 0 ? Math.abs(e.deltaY) : WHEEL_PX);
+    if (!fresh && wheelAcc < WHEEL_PX) return false;
+    wheelAcc = 0;
+    const r = term.element.querySelector('.xterm-screen').getBoundingClientRect();
+    const col = Math.min(term.cols, Math.max(1, Math.floor(((e.clientX - r.left) / r.width) * term.cols) + 1));
+    const row = Math.min(term.rows, Math.max(1, Math.floor(((e.clientY - r.top) / r.height) * term.rows) + 1));
+    send({ t: 'in', d: `\x1b[<${dir < 0 ? 64 : 65};${col};${row}M` });
+    return false;
+  });
   term.onResize(({ cols, rows }) => send({ t: 'resize', cols, rows }));
   // Clicking into the terminal or returning to the window makes this the viewer whose size the session uses.
   term.textarea?.addEventListener('focus', () => send({ t: 'focus' }));
