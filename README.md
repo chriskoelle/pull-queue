@@ -41,7 +41,7 @@ npm run package
 
 - `install-skill` links `skill/pr-queue-sync` into `~/.claude/skills`. Claude sessions use the skill to save reviews to
   the queue. Without it, sessions still run, but their reviews never show up in the app.
-- `package` builds **Pull Queue.app** into `~/Applications`. The app is signed ad hoc, so it runs only on the Mac
+- `package` builds **Pull Queue.app** into `/Applications` (`~/Applications` if you can't write there). The app is signed ad hoc, so it runs only on the Mac
   that built it.
 
 Other ways to run it:

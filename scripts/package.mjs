@@ -1,4 +1,4 @@
-// Builds "Pull Queue.app" and installs it in ~/Applications.
+// Builds "Pull Queue.app" and installs it in /Applications (~/Applications without write access there).
 //
 // The bundle holds only electron/main.mjs and this checkout's path; the server and page run from the checkout (see
 // main.mjs), so rebuild only after changing electron/ or the icon, or moving the checkout. Not signed for
@@ -46,9 +46,22 @@ const [out] = await packager({
 const built = join(out, `${NAME}.app`);
 run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', built]);
 
-const dest = join(homedir(), 'Applications', `${NAME}.app`);
-mkdirSync(dirname(dest), { recursive: true });
-rmSync(dest, { recursive: true, force: true });
-cpSync(built, dest, { recursive: true, verbatimSymlinks: true });
+// /Applications is where Finder and the Dock look; a non-admin account can't write there, so fall back to ~/Applications.
+const install = (dir) => {
+  const dest = join(dir, `${NAME}.app`);
+  mkdirSync(dir, { recursive: true });
+  rmSync(dest, { recursive: true, force: true });
+  cpSync(built, dest, { recursive: true, verbatimSymlinks: true });
+  return dest;
+};
+const userCopy = join(homedir(), 'Applications', `${NAME}.app`);
+let dest;
+try {
+  dest = install('/Applications');
+  rmSync(userCopy, { recursive: true, force: true }); // from earlier builds, which installed there
+} catch (e) {
+  if (e.code !== 'EACCES' && e.code !== 'EPERM') throw e;
+  dest = install(dirname(userCopy));
+}
 rmSync(work, { recursive: true, force: true });
 console.log(`Installed ${dest}`);
