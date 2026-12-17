@@ -280,7 +280,7 @@ tr.anno.gone details[open] summary .txt{white-space:normal}
 .tbar .chip:hover{border-color:#6a6a64}
 .tbody{position:relative;flex:1;min-height:0;padding:6px 4px 4px 10px}
 #xterm{position:absolute;inset:6px 4px 4px 10px}
-.tempty{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:#9d9d96;padding:24px;font-size:13px}
+.tempty{position:absolute;inset:0;display:none;background:var(--term-bg);place-items:center;text-align:center;color:#9d9d96;padding:24px;font-size:13px}
 .tempty.on{display:grid}
 .tempty .chip{background:#232321;color:#ecece8;border-color:#3a3a37;margin:10px 4px 0}
 

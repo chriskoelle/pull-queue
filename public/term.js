@@ -80,6 +80,8 @@ export function createTerminal(el, { token }) {
     ws = null;
     key = null;
     term.reset();
+    // The WebGL renderer can keep the old session's backgrounds on screen after a reset; repaint every row.
+    term.refresh(0, term.rows - 1);
   }
 
   function attach(k, { exit } = {}) {
