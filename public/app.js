@@ -963,6 +963,8 @@ document.addEventListener('keydown', (e) => {
   if (!e.metaKey || e.ctrlKey || e.altKey) return;
   // ⌘Z with nothing pending stays the normal undo (in a text field) rather than doing nothing.
   if (e.code === 'KeyZ' && !e.shiftKey && !pending.size) return;
+  // In the terminal, ⌘↩ adds a line to Claude's prompt (term.js), not this shortcut.
+  if (e.code === 'Enter' && term.hasFocus()) return;
   const fn = (e.shiftKey ? META_SHIFT_KEYS : META_KEYS)[e.code];
   if (!fn) return;
   e.preventDefault();

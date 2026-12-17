@@ -35,8 +35,10 @@ export function createTerminal(el, { token }) {
   term.onData((d) => send({ t: 'in', d }));
   // ⌘ line editing as in Terminal and iTerm, sent as the readline keys Claude Code understands.
   const CMD_KEYS = { Backspace: '\x15', ArrowLeft: '\x01', ArrowRight: '\x05' }; // ⌃U, ⌃A, ⌃E
+  // ⌘↩ and ⇧↩ add a line to the prompt. xterm sends both as a plain ↩, which submits, so send ⌃J (newline) instead.
+  const newline = (e) => e.key === 'Enter' && !e.ctrlKey && !e.altKey && (e.metaKey !== e.shiftKey);
   term.attachCustomKeyEventHandler((e) => {
-    const seq = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && CMD_KEYS[e.key];
+    const seq = newline(e) ? '\n' : e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && CMD_KEYS[e.key];
     if (!seq) return true;
     if (e.type === 'keydown') { e.preventDefault(); send({ t: 'in', d: seq }); }
     return false;
