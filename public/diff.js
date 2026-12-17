@@ -55,7 +55,9 @@ export function findFile(files, path) {
 }
 
 function annoRow(it) {
-  return `<tr class="anno"><td colspan="3"><span class="kind">${esc(it.id)}</span><span class="${it.dismissed ? 'gone' : ''}">${esc(it.text)}</span></td></tr>`;
+  // A dismissed finding folds to one muted line, so it stays findable without crowding the code.
+  if (it.dismissed) return `<tr class="anno gone"><td colspan="3"><details><summary><span class="kind">${esc(it.id)}</span><span class="txt">${esc(it.text)}</span></summary></details></td></tr>`;
+  return `<tr class="anno"><td colspan="3"><span class="kind">${esc(it.id)}</span><span>${esc(it.text)}</span></td></tr>`;
 }
 
 function renderFile(f, fi, notes, opened) {
@@ -79,7 +81,7 @@ function renderFile(f, fi, notes, opened) {
   }
   // Items on lines outside the diff's hunks go at the top of the file.
   const stray = [...notes.entries()].filter(([n]) => !placed.has(n)).flatMap(([n, its]) => its.map((it) => ({ ...it, text: `line ${n}: ${it.text}` })));
-  return `<details class="file" id="${fileId(fi)}" open data-path="${esc(f.path)}">${head}<table class="code">${stray.map(annoRow).join('')}${rows.join('')}</table></details>`;
+  return `<details class="file" id="${fileId(fi)}" open data-path="${esc(f.path)}">${head}<table class="code"><colgroup><col class="lnc"><col class="lnc"><col></colgroup>${stray.map(annoRow).join('')}${rows.join('')}</table></details>`;
 }
 
 /** Render the diff; items are review items with optional file/line. `opened` holds paths you expanded. */
