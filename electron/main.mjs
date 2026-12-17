@@ -85,11 +85,16 @@ async function ensureServer() {
 }
 
 async function restartServer() {
-  const { response } = await dialog.showMessageBox({
-    type: 'warning', buttons: ['Restart', 'Cancel'], defaultId: 0, cancelId: 1,
-    message: 'Restart the server?', detail: 'Open Claude sessions end; they can be reopened from each PR.',
-  });
-  if (response !== 0) return;
+  // Idle sessions resume when you next view their PR, so only a session that's mid-turn has anything to lose.
+  const busy = (await health())?.busy || [];
+  if (busy.length) {
+    const { response } = await dialog.showMessageBox({
+      type: 'warning', buttons: ['Restart', 'Cancel'], defaultId: 1, cancelId: 1,
+      message: `Claude is still working on ${busy.join(', ')}. Restart anyway?`,
+      detail: 'Restarting ends that turn. The session resumes when you view the PR again.',
+    });
+    if (response !== 0) return;
+  }
   const h = await health();
   if (h?.pid) {
     try { process.kill(h.pid, 'SIGTERM'); } catch { /* already gone */ }
@@ -151,7 +156,7 @@ function buildMenu() {
       submenu: [
         { role: 'about' },
         { type: 'separator' },
-        { label: 'Restart Server…', click: restartServer },
+        { label: 'Restart Server', click: restartServer },
         { label: 'Show Server Log', click: () => shell.openPath(LOG_FILE) },
         { type: 'separator' },
         { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' },

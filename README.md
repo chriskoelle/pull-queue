@@ -55,7 +55,7 @@ npm start      # just the server; open the link it prints (the link carries the 
 
 The desktop app doesn't own the server. It reuses one already running on port 4777, or starts `server/index.mjs` as
 a detached process under your Node. Quitting the app leaves the server and its Claude sessions running. **Pull Queue
-→ Restart Server…** restarts it after a code change. The `.app` holds only the Electron entry point and the path of
+→ Restart Server** restarts it after a code change. The `.app` holds only the Electron entry point and the path of
 the checkout it was built from, so a change outside `electron/` needs a server restart, not a rebuild.
 
 An app opened from the Dock doesn't get your shell's environment. So `gh`, `claude`, `node` and their config
@@ -96,7 +96,7 @@ Terminal.
 
 ## Configuration
 
-Settings go in `~/.pr-queue/config.json`, all optional. **Pull Queue → Restart Server…** applies a change.
+Settings go in `~/.pr-queue/config.json`, all optional. **Pull Queue → Restart Server** applies a change.
 
 ```json
 {

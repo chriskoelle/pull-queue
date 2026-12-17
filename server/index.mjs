@@ -227,7 +227,7 @@ const api = {
   },
 
   // The desktop app checks this to reuse a running server, and uses the pid to restart it.
-  'GET /api/health': async () => ({ ok: true, pid: process.pid, started_at: STARTED_AT }),
+  'GET /api/health': async () => ({ ok: true, pid: process.pid, started_at: STARTED_AT, busy: terminals.busy() }),
 };
 
 const server = createServer(async (req, res) => {

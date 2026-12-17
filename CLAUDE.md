@@ -26,7 +26,7 @@ how it fits together; this file covers working on the code.
 
 - `npm start` runs the server. Use `npm run dev` to restart it on file changes.
 - The server and page run from the checkout. A page change needs a reload (⌘R). A server change needs **Pull Queue
-  → Restart Server…**. Only a change in `electron/`, or to the icon, needs `npm run package`.
+  → Restart Server**. Only a change in `electron/`, or to the icon, needs `npm run package`.
 - Restarting the server ends any open Claude sessions; they resume next time the PR is opened.
 - To try changes without touching the real queue, run a second server with `PORT=4778 PR_QUEUE_HOME=<scratch dir>`.
   It still refreshes from GitHub. Copy `config.json` (and the other files, for the same queue) into the scratch dir.

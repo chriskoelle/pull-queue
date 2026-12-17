@@ -77,6 +77,8 @@ const terms = new Map(); // key -> {key, pty, buf, clients, sessionId, cwd, kind
 let onListChange = () => {};
 export const setListener = (fn) => { onListChange = fn; };
 
+/** Keys of sessions that printed recently, so Claude is likely mid-turn. */
+export const busy = () => [...terms.values()].filter((t) => !t.exited && Date.now() - t.outAt < BUSY_MS).map((t) => t.key);
 export const list = () => [...terms.values()].map(({ key, sessionId, kind, exited, exitCode, startedAt }) => ({ key, sessionId, kind, exited, exitCode, startedAt }));
 export const get = (key) => terms.get(key);
 
