@@ -27,7 +27,9 @@ your own `gh` login, and the sessions are ordinary Claude Code sessions on your 
 - macOS
 - Node 22 or newer
 - [GitHub CLI](https://cli.github.com) (`gh`), logged in
-- [Claude Code](https://claude.com/claude-code) (`claude`), logged in
+- [Claude Code](https://claude.com/claude-code) (`claude`), logged in. Besides the review sessions you start, the app
+  asks Claude for a one-line summary of each PR in the queue (Sonnet by default, again after each new commit), and
+  that counts toward your Claude usage.
 
 ## Install
 
@@ -39,6 +41,8 @@ npm run install-skill
 npm run package
 ```
 
+- `npm install` may warn that node-pty's install scripts aren't allowed (`allowScripts`). That's harmless:
+  node-pty comes with builds for Apple Silicon and Intel Macs, so there's nothing to compile.
 - `install-skill` links `skill/pr-queue-sync` into `~/.claude/skills`. Claude sessions use the skill to save reviews to
   the queue. Without it, sessions still run, but their reviews never show up in the app.
 - `package` builds **Pull Queue.app** into `/Applications` (`~/Applications` if you can't write there). The app is signed ad hoc, so it runs only on the Mac
@@ -83,7 +87,7 @@ Data is plain JSON in `~/.pr-queue/`. The server watches the folder and updates 
 
 **Reviews.**
 - Sessions run in your local checkout of the repo when there is one, else in `~/.pr-queue/work`. A checkout is a
-  folder named after the repo in `~/Dev`, `~/code`, `~/src`, `~/Projects` and similar folders (`checkouts` in the
+  folder named after the repo in `~/Dev`, `~/Developer`, `~/code`, `~/src`, `~/Projects` and similar folders (`checkouts` in the
   config), and must have that repo as its `origin`.
 - The prompt is `prompts/review.md`. If the PR links a ticket (a GitHub issue, or an issue in another tracker that
   the session has tools for), Claude checks its acceptance criteria.
@@ -109,7 +113,7 @@ Settings go in `~/.pr-queue/config.json`, all optional. **Pull Queue → Restart
 | Setting | Default | |
 | --- | --- | --- |
 | `orgs` | all | Only PRs in these organizations or users |
-| `checkouts` | `~/Dev`, `~/code`, … | Folders to look for local checkouts in |
+| `checkouts` | `~/Dev`, `~/Developer`, `~/code`, … | Folders to look for local checkouts in |
 | `refresh_minutes` | `5` | How often to refresh from GitHub |
 | `summary_model` | `sonnet` | Model for the one-line summaries |
 | `max_sessions` | `4` | Idle Claude sessions beyond this many are closed (they resume when you come back) |
