@@ -12,7 +12,7 @@ const DEFAULTS = {
   // Only PRs in these GitHub organizations or users; empty means every PR requesting your review.
   orgs: [],
   // Folders holding local checkouts, searched one level deep for a folder named after the repo.
-  checkouts: ['Dev', 'dev', 'code', 'Code', 'src', 'Projects', 'projects', 'repos', 'workspace', 'github'].map((d) => join(HOME, d)),
+  checkouts: ['Dev', 'dev', 'Developer', 'code', 'Code', 'src', 'Projects', 'projects', 'repos', 'workspace', 'github'].map((d) => join(HOME, d)),
   refresh_minutes: 5,
   summary_model: 'sonnet',
   max_sessions: 4,
